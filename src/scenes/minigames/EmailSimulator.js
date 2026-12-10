@@ -1,5 +1,79 @@
 import { MiniGameScene } from './MiniGameScene';
 
+const TURKISH_CHAR_REGEX = /[çğıİöşüÇĞÖŞÜ]/;
+const NON_ASCII_OR_SPACE_REGEX = /\s|[^\x00-\x7F]/;
+const LOCAL_PART_REGEX = /^[a-zA-Z0-9](?:[a-zA-Z0-9._+-]*[a-zA-Z0-9])?$/;
+const DOMAIN_LABEL_REGEX = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/;
+const TLD_REGEX = /^[a-zA-Z]{2,}$/;
+
+export function validateEmailAddress(rawEmail) {
+    const email = (rawEmail ?? '').trim();
+
+    if (!email) {
+        return {
+            valid: false,
+            error: 'Lütfen bir e-posta adresi giriniz ve tekrar deneyiniz.',
+            guide: 'Önce geçerli bir e-posta adresi yazmalısın. Tekrar dene!'
+        };
+    }
+
+    if (TURKISH_CHAR_REGEX.test(email)) {
+        return {
+            valid: false,
+            error: 'E-posta adreslerinde Türkçe karakter (ç, ğ, ı, İ, ö, ş, ü) kullanılmaz! Lütfen yalnızca İngilizce karakterlerle tekrar deneyiniz.',
+            guide: 'Dikkat! E-posta adreslerinde Türkçe karakter (ç, ğ, ı, İ, ö, ş, ü) kullanılmaz. Lütfen İngilizce harflerle tekrar dene!'
+        };
+    }
+
+    if (NON_ASCII_OR_SPACE_REGEX.test(email)) {
+        return {
+            valid: false,
+            error: 'E-posta adresinde boşluk veya geçersiz özel karakter bulunamaz. Lütfen tekrar deneyiniz.',
+            guide: 'E-posta adresinde boşluk ya da desteklenmeyen karakterler olmamalı. Lütfen tekrar dene!'
+        };
+    }
+
+    const parts = email.split('@');
+    if (parts.length !== 2) {
+        return {
+            valid: false,
+            error: 'Geçerli bir e-posta adresinde tek bir "@" işareti bulunmalıdır (örnek: adiniz@akademi.edu.tr). Lütfen tekrar deneyiniz.',
+            guide: 'Bu adres gerçek bir e-posta formatında görünmüyor. Örnek: adiniz@akademi.edu.tr şeklinde tekrar dene!'
+        };
+    }
+
+    const [localPart, domainPart] = parts;
+    if (
+        localPart.length > 64 ||
+        domainPart.length > 253 ||
+        localPart.includes('..') ||
+        domainPart.includes('..') ||
+        !LOCAL_PART_REGEX.test(localPart)
+    ) {
+        return {
+            valid: false,
+            error: 'Var olması mümkün, geçerli bir e-posta adresi giriniz (örnek: adiniz@akademi.edu.tr). Lütfen tekrar deneyiniz.',
+            guide: 'Bu adres gerçek bir e-posta formatında görünmüyor. Örnek: adiniz@akademi.edu.tr şeklinde tekrar dene!'
+        };
+    }
+
+    const domainLabels = domainPart.split('.');
+    const hasValidLabels =
+        domainLabels.length >= 2 &&
+        domainLabels.slice(0, -1).every((label) => DOMAIN_LABEL_REGEX.test(label)) &&
+        TLD_REGEX.test(domainLabels[domainLabels.length - 1]);
+
+    if (!hasValidLabels) {
+        return {
+            valid: false,
+            error: 'Alan adı geçersiz (örnek: akademi.edu.tr veya gmail.com). Lütfen geçerli bir e-posta ile tekrar deneyiniz.',
+            guide: 'E-posta alan adı geçerli değil (örneğin @akademi.edu.tr). Lütfen düzeltip tekrar dene!'
+        };
+    }
+
+    return { valid: true, email };
+}
+
 export class EmailSimulator extends MiniGameScene {
     constructor() {
         super('EmailSimulator');
@@ -62,26 +136,44 @@ export class EmailSimulator extends MiniGameScene {
         `;
 
         const emailInput = document.getElementById('email-input');
-        if (emailInput) {
-            emailInput.focus();
-            const stopProp = (e) => e.stopPropagation();
-            emailInput.addEventListener('keydown', stopProp);
-            emailInput.addEventListener('keyup', stopProp);
-            emailInput.addEventListener('keypress', stopProp);
-        }
+        const emailError = document.getElementById('email-error');
+        const submitEmail = () => {
+            const result = validateEmailAddress(emailInput.value);
 
-        document.getElementById('btn-create-email').onclick = () => {
-            const email = emailInput.value.trim();
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            
-            if (emailRegex.test(email)) {
-                this.userEmail = email;
+            if (result.valid) {
+                this.userEmail = result.email;
                 this.currentPhase = 2;
                 this.showInboxPhase();
             } else {
-                document.getElementById('email-error').innerText = 'Lütfen geçerli bir e-posta adresi giriniz!';
+                this.sound?.play('sfx_error', { volume: 0.5 });
+                emailInput.style.borderColor = '#ff4444';
+                emailError.innerText = result.error;
+                this.showGuideMessage(result.guide);
+                emailInput.focus();
             }
         };
+
+        if (emailInput) {
+            emailInput.focus();
+            const stopProp = (e) => {
+                e.stopPropagation();
+                if (e.type === 'keydown' && e.key === 'Enter') {
+                    e.preventDefault();
+                    submitEmail();
+                }
+            };
+            emailInput.addEventListener('keydown', stopProp);
+            emailInput.addEventListener('keyup', stopProp);
+            emailInput.addEventListener('keypress', stopProp);
+            emailInput.addEventListener('input', () => {
+                emailInput.style.borderColor = '#00f2ff';
+                if (emailError.innerText) {
+                    emailError.innerText = '';
+                }
+            });
+        }
+
+        document.getElementById('btn-create-email').onclick = submitEmail;
     }
 
     showInboxPhase() {
