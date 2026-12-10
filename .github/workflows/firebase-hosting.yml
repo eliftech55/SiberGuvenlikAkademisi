@@ -9,14 +9,28 @@ jobs:
   build_and_deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check Firebase service account secret
+        id: check_secret
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CYBERACADEMYQUEST }}
+        run: |
+          if [ -n "$FIREBASE_SA" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "FIREBASE_SERVICE_ACCOUNT_CYBERACADEMYQUEST secret is not set; skipping Firebase auto-deploy."
+          fi
+      - if: steps.check_secret.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+      - if: steps.check_secret.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-      - run: npm ci && npm run build
+      - if: steps.check_secret.outputs.enabled == 'true'
+        run: npm ci && npm run build
       - name: Deploy to Firebase Hosting
-        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CYBERACADEMYQUEST != '' }}
+        if: steps.check_secret.outputs.enabled == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
