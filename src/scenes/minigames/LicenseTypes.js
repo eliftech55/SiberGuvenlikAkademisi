@@ -60,4 +60,19 @@ export class LicenseTypes extends QuizMapScene {
             ]
         });
     }
+
+    preload() {
+        this.load.image('license_icons_reference', 'assets/license-icons-reference.png');
+    }
+
+    create() {
+        super.create();
+        this.add.image(1100, 70, 'license_icons_reference')
+            .setDisplaySize(145, 82)
+            .setAlpha(0.92)
+            .setDepth(115);
+        this.add.text(1100, 113, 'CC ikonları', {
+            fontSize: '10px', fill: '#dff9ff', fontStyle: 'bold'
+        }).setOrigin(0.5).setDepth(116);
+    }
 }

@@ -36,30 +36,47 @@ export class QuizMapScene extends MiniGameScene {
     }
 
     createJourneyMap(width) {
-        const startX = 110;
-        const endX = width - 110;
-        const step = (endX - startX) / 10;
-        const y = 135;
-        const path = this.add.graphics().setDepth(105);
-        path.lineStyle(6, 0x1c5874, 0.9);
+        const startX = 175;
+        const tileWidth = 130;
+        const gap = 18;
+        const rows = [112, 151];
+        const path = this.add.graphics().setDepth(104);
+        path.lineStyle(4, 0x1c5874, 0.9);
         path.beginPath();
-        path.moveTo(startX, y);
-        for (let i = 1; i <= 10; i++) path.lineTo(startX + step * i, y);
+        path.moveTo(startX - 45, rows[0]);
+        for (let i = 0; i < 10; i++) {
+            const col = i % 5;
+            const row = Math.floor(i / 5);
+            const x = startX + col * (tileWidth + gap);
+            path.lineTo(x, rows[row]);
+            if (i === 4) path.lineTo(x + 48, rows[1]);
+        }
+        path.lineTo(1090, rows[1]);
         path.strokePath();
 
-        for (let i = 0; i <= 10; i++) {
-            const node = this.add.container(startX + step * i, y).setDepth(106);
-            const circle = this.add.circle(0, 0, i === 10 ? 25 : 20, i === 10 ? 0x00c853 : 0x284d68)
-                .setStrokeStyle(3, i === 10 ? 0xf3ff00 : 0x7dd3fc);
-            const label = this.add.text(0, 0, i === 10 ? '⌂' : String(i + 1), {
-                fontSize: i === 10 ? '24px' : '14px', fill: '#ffffff', fontStyle: 'bold'
+        for (let i = 0; i < 10; i++) {
+            const col = i % 5;
+            const row = Math.floor(i / 5);
+            const x = startX + col * (tileWidth + gap);
+            const node = this.add.container(x, rows[row]).setDepth(106);
+            const tile = this.add.rectangle(0, 0, tileWidth, 31, 0x284d68, 1)
+                .setStrokeStyle(2, 0x7dd3fc);
+            const label = this.add.text(0, 0, `PARÇA ${i + 1}`, {
+                fontSize: '11px', fill: '#ffffff', fontStyle: 'bold'
             }).setOrigin(0.5);
-            node.add([circle, label]);
-            node.setData('circle', circle);
+            node.add([tile, label]);
+            node.setData('tile', tile);
+            node.setData('label', label);
             this.mapNodes.push(node);
         }
 
-        this.mapLabel = this.add.text(width / 2, 169, '', {
+        this.homeMarker = this.add.container(1100, 132).setDepth(107);
+        const home = this.add.circle(0, 0, 27, 0x00c853).setStrokeStyle(3, 0xf3ff00);
+        const homeIcon = this.add.text(0, -2, '⌂', { fontSize: '28px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+        this.homeMarker.add([home, homeIcon]);
+        this.add.text(1100, 169, 'GÜVENLİ EV', { fontSize: '11px', fill: '#b7f7d0', fontStyle: 'bold' }).setOrigin(0.5).setDepth(108);
+
+        this.mapLabel = this.add.text(width / 2, 184, '', {
             fontSize: '15px', fill: '#dff9ff', fontStyle: 'bold'
         }).setOrigin(0.5).setDepth(110);
         this.updateMap();
@@ -68,10 +85,20 @@ export class QuizMapScene extends MiniGameScene {
     updateMap() {
         const completed = this.questionIndex;
         this.mapNodes.forEach((node, index) => {
-            const circle = node.getData('circle');
-            if (index < completed) circle.setFillStyle(0x00c853);
-            else if (index === completed) circle.setFillStyle(0xf3ff00);
-            else circle.setFillStyle(index === 10 ? 0x00c853 : 0x284d68);
+            const tile = node.getData('tile');
+            const label = node.getData('label');
+            if (index < completed) {
+                tile.setFillStyle(0x00c853);
+                label.setText('✓ TAMAM');
+            } else if (index === completed) {
+                tile.setFillStyle(0xf3ff00);
+                label.setText(`PARÇA ${index + 1}`);
+                label.setColor('#06283d');
+            } else {
+                tile.setFillStyle(0x284d68);
+                label.setText(`PARÇA ${index + 1}`);
+                label.setColor('#ffffff');
+            }
         });
         this.mapLabel.setText(`${completed}/10 parça tamamlandı  •  Hedef: Siber Balık'ın güvenli evi`);
     }
@@ -156,10 +183,7 @@ export class QuizMapScene extends MiniGameScene {
 
     reachHome() {
         this.updateMap();
-        this.add.circle(this.cameras.main.width - 110, 135, 42, 0x00c853, 0.35).setDepth(104);
-        this.add.text(this.cameras.main.width - 110, 135, '⌂', {
-            fontSize: '42px', fill: '#ffffff', fontStyle: 'bold'
-        }).setOrigin(0.5).setDepth(107);
+        this.homeMarker.setScale(1.2);
         this.showGuideMessage('Siber Balık evine ulaştı! Artık bu sularda daha bilinçli ve güvendesin.', { duration: 5000 });
         this.time.delayedCall(1200, () => this.handleWin(this.mapConfig.badgeId));
     }
