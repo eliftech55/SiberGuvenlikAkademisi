@@ -3,6 +3,7 @@ import {
     createStudentForTeacher,
     getLocalTeacher,
     getTeacherStudents,
+    migrateStudentPasswords,
     requestTeacherPasswordReset,
     resetStudentPassword,
     teacherLogin,
@@ -33,6 +34,11 @@ const renderTeacherPanel = async () => {
                 <div class="teacher-panel-account">${teacher?.displayName || teacher?.email || 'Öğretmen'}</div>
             </div>
             <div id="teacher-panel-message" class="teacher-panel-message"></div>
+            <div class="teacher-migration-box">
+                <b>Eski öğrenci hesapları</b>
+                <span>Önceden oluşturulan öğrenci profillerinin Firebase hesabını oluşturur ve parolalarını 123456 yapar.</span>
+                <button id="teacher-migrate-students" class="header-button">ESKİ ÖĞRENCİLERİ 123456 YAP</button>
+            </div>
             <div class="teacher-panel-grid">
                 <form id="teacher-create-student-form" class="teacher-panel-section">
                     <h3>Yeni öğrenci ekle</h3>
@@ -68,6 +74,16 @@ const renderTeacherPanel = async () => {
         await teacherLogout();
         window.dispatchEvent(new CustomEvent('teacher-auth-changed'));
         closePanel();
+    };
+    document.getElementById('teacher-migrate-students').onclick = async () => {
+        if (!confirm('Eski öğrenci hesaplarının parolaları 123456 olarak güncellensin mi?')) return;
+        try {
+            const result = await migrateStudentPasswords();
+            showMessage(`${result.data?.updated || 0} öğrenci hesabı güncellendi.`, 'success');
+            await loadStudents();
+        } catch (error) {
+            showMessage(error.message || 'Eski öğrenci hesapları güncellenemedi.', 'error');
+        }
     };
 
     document.getElementById('teacher-create-student-form').onsubmit = async (event) => {

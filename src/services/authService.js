@@ -1,6 +1,6 @@
 import { db, auth } from './firebase.js';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { studentAuthEmail } from './teacherService.js';
+import { createStudentAccount, studentAuthEmail } from './teacherService.js';
 import { 
     doc, 
     getDoc, 
@@ -92,12 +92,16 @@ export const logout = () => {
 /**
  * Creates a new student profile in Firebase Firestore and LocalStorage
  */
-export const createProfile = async (codename, avatarType = 'fish', metaData = {}) => {
+export const createProfile = async (codename, avatarType = 'fish', metaData = {}, password = '') => {
     const cleanName = codename.trim();
     const docId = cleanName.toLowerCase();
+    if (!password || password.length < 6) throw new Error('STUDENT_PASSWORD_REQUIRED');
+    const authUser = await createStudentAccount(cleanName, password);
 
     const newProfile = {
         id: docId,
+        authUid: authUser.uid,
+        role: 'student',
         codename: cleanName,
         avatar_type: avatarType,
         metaData: {

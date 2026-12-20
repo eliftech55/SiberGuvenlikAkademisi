@@ -102,3 +102,49 @@ exports.resetStudentPassword = onCall(async (request) => {
     return { success: true };
 });
 
+exports.migrateLegacyStudents = onCall(async (request) => {
+    const teacherUid = await requireTeacher(request);
+    const snap = await db.collection('profiles').get();
+    let updated = 0;
+
+    for (const profileDoc of snap.docs) {
+        const profile = profileDoc.data();
+        if (profile.role === 'teacher' || !profile.codename) continue;
+        const email = studentEmail(profile.codename);
+        let uid = profile.authUid;
+
+        try {
+            if (uid) {
+                await auth.updateUser(uid, { password: '123456' });
+            } else {
+                const user = await auth.createUser({
+                    email,
+                    password: '123456',
+                    displayName: profile.codename
+                });
+                uid = user.uid;
+                await auth.setCustomUserClaims(uid, { role: 'student' });
+            }
+            await profileDoc.ref.set({
+                authUid: uid,
+                role: 'student',
+                teacherIds: FieldValue.arrayUnion(teacherUid)
+            }, { merge: true });
+            updated += 1;
+        } catch (error) {
+            if (error.code === 'auth/email-already-exists') {
+                const user = await auth.getUserByEmail(email);
+                await auth.updateUser(user.uid, { password: '123456' });
+                await profileDoc.ref.set({
+                    authUid: user.uid,
+                    role: 'student',
+                    teacherIds: FieldValue.arrayUnion(teacherUid)
+                }, { merge: true });
+                updated += 1;
+            }
+        }
+    }
+
+    return { updated };
+});
+

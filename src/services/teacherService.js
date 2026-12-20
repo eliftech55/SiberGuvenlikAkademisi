@@ -1,7 +1,9 @@
 import { auth, db } from './firebase.js';
 import { firebaseConfig } from './firebase.js';
+import { initializeApp, getApps } from 'firebase/app';
 import {
     createUserWithEmailAndPassword,
+    getAuth,
     sendEmailVerification,
     sendPasswordResetEmail,
     signInWithEmailAndPassword,
@@ -12,6 +14,9 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 
 const TEACHER_KEY = 'cyber_academy_teacher';
 const functions = getFunctions();
+const studentRegistrationApp = getApps().find(app => app.name === 'student-registration')
+    || initializeApp(firebaseConfig, 'student-registration');
+const studentRegistrationAuth = getAuth(studentRegistrationApp);
 
 export const getLocalTeacher = () => {
     try {
@@ -83,6 +88,16 @@ export const resetStudentPassword = (codename, password) =>
     callTeacherFunction('resetStudentPassword', { codename: codename.trim(), password });
 
 export const getTeacherStudents = () => callTeacherFunction('getTeacherStudents', {});
+
+export const migrateStudentPasswords = () => callTeacherFunction('migrateLegacyStudents', {});
+
+export const createStudentAccount = async (codename, password) => {
+    const email = studentAuthEmail(codename);
+    const credential = await createUserWithEmailAndPassword(studentRegistrationAuth, email, password);
+    await signOut(studentRegistrationAuth);
+    await signInWithEmailAndPassword(auth, email, password);
+    return credential.user;
+};
 
 export const studentAuthEmail = (codename) => {
     const normalized = codename.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');

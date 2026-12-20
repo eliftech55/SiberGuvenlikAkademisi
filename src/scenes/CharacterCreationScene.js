@@ -165,8 +165,13 @@ export class CharacterCreationScene extends Phaser.Scene {
             
             const msg = document.getElementById('status-msg');
             msg.innerText = 'Kontrol ediliyor...';
-            
             const password = document.getElementById('student-password')?.value || '';
+            if (password.length < 6) {
+                msg.style.color = '#ff6666';
+                msg.innerText = 'Öğrenci girişi için en az 6 karakterli parolanızı girin.';
+                return;
+            }
+            
             let profile = null;
             try {
                 profile = password
@@ -208,7 +213,13 @@ export class CharacterCreationScene extends Phaser.Scene {
             const profileData = { color: this.selectedColor, type: this.selectedType };
             overlay.innerHTML = '<div class="hud-panel" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #f3ff00; font-size: 22px; font-weight: bold;">AKADEMİYE GİRİLİYOR...</div>';
             
-            const profile = await createProfile(name, 'fish', profileData);
+            const password = document.getElementById('student-password')?.value || '';
+            if (password.length < 6) {
+                alert('Öğrenci parolası en az 6 karakter olmalıdır.');
+                return;
+            }
+
+            const profile = await createProfile(name, 'fish', profileData, password);
             if (profile) {
                 overlay.innerHTML = '';
                 this.scene.start('HubScene');
