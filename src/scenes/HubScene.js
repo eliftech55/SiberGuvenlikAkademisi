@@ -27,9 +27,9 @@ export class HubScene extends Phaser.Scene {
         this.createBubbles(width, height);
 
         // 2. Player Fish
-        this.player = this.physics.add.sprite(width / 2, 240, 'fish_atlas', this.getFishFrame(fishData));
+        this.player = this.physics.add.sprite(width / 2, 240, this.getFishFrame(fishData));
         this.player.setCollideWorldBounds(true);
-        this.player.setScale(1.5);
+        this.player.setDisplaySize(96, 96);
         this.player.setDrag(1000);
         this.player.setDepth(10);
 
@@ -76,18 +76,18 @@ export class HubScene extends Phaser.Scene {
     }
 
     getFishFrame(fishData) {
-        const colorsWithSkeletons = ['blue', 'green', 'orange', 'pink', 'red', 'brown', 'grey'];
-        let frameName = `fish_${fishData.color || 'blue'}`;
-        if (fishData.type === 'skeleton' && colorsWithSkeletons.includes(fishData.color)) {
-            frameName = `fish_${fishData.color}_skeleton`;
+        const color = fishData?.color || 'blue';
+        if (fishData?.type === 'skeleton') {
+            return `hd_fish_${color}_skeleton`;
         }
-        return frameName;
+        return `hd_fish_${color}`;
     }
 
     updatePlayerSprite() {
         const profile = getLocalProfile();
         if (this.player && profile?.metaData) {
-            this.player.setFrame(this.getFishFrame(profile.metaData));
+            this.player.setTexture(this.getFishFrame(profile.metaData));
+            this.player.setDisplaySize(96, 96);
         }
     }
 

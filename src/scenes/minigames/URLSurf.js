@@ -164,8 +164,8 @@ export class URLSurf extends MiniGameScene {
         container.isSafeUrl = data.safe; // Use direct property for reliability
 
         const colors = ['blue', 'green', 'orange', 'red', 'pink'];
-        const fish = this.add.sprite(0, 0, 'fish_atlas', `fish_${Phaser.Math.RND.pick(colors)}`);
-        fish.setFlipX(true).setScale(1.3);
+        const fish = this.add.sprite(0, 0, `hd_fish_${Phaser.Math.RND.pick(colors)}`);
+        fish.setFlipX(true).setDisplaySize(84, 84);
 
         const bubbleWidth = 240;
         const bubbleHeight = 45;

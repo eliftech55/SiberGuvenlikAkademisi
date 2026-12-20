@@ -35,8 +35,8 @@ export class CharacterCreationScene extends Phaser.Scene {
         this.glow = this.add.circle(previewX, previewY, 150, 0x00f2ff, 0.2);
         this.tweens.add({ targets: this.glow, scale: 1.15, alpha: 0.3, duration: 2000, yoyo: true, loop: -1 });
         
-        this.fishPreview = this.add.sprite(previewX, previewY, 'fish_atlas', 'fish_blue');
-        this.fishPreview.setScale(3);
+        this.fishPreview = this.add.sprite(previewX, previewY, 'hd_fish_blue');
+        this.fishPreview.setDisplaySize(210, 210);
         
         this.tweens.add({ targets: this.fishPreview, y: previewY - 30, duration: 2500, ease: 'Sine.easeInOut', yoyo: true, loop: -1 });
 
@@ -209,12 +209,14 @@ export class CharacterCreationScene extends Phaser.Scene {
     }
 
     updatePreview() {
-        let frameName = `fish_${this.selectedColor}`;
-        const colorsWithSkeletons = ['blue', 'green', 'orange', 'pink', 'red'];
-        if (this.selectedType === 'skeleton' && colorsWithSkeletons.includes(this.selectedColor)) {
-            frameName = `fish_${this.selectedColor}_skeleton`;
+        let textureKey = `hd_fish_${this.selectedColor}`;
+        if (this.selectedType === 'skeleton') {
+            textureKey = `hd_fish_${this.selectedColor}_skeleton`;
         }
-        if (this.fishPreview) this.fishPreview.setFrame(frameName);
+        if (this.fishPreview) {
+            this.fishPreview.setTexture(textureKey);
+            this.fishPreview.setDisplaySize(210, 210);
+        }
     }
 
     update() {

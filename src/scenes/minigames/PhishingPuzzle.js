@@ -72,15 +72,13 @@ export class PhishingPuzzle extends MiniGameScene {
         const { width, height } = this.cameras.main;
         const colors = ['blue', 'green', 'orange', 'red', 'pink', 'brown', 'grey'];
         const color = Phaser.Math.RND.pick(colors);
-        
-        const frameName = `fish_${color}`;
         const startY = Phaser.Math.Between(150, height - 150);
-        
+
         // Use a Container for Fish + Speech Bubble
         const container = this.add.container(width + 100, startY);
-        
-        const fishSprite = this.add.sprite(0, 0, 'fish_atlas', frameName);
-        fishSprite.setScale(1.2).setFlipX(true);
+
+        const fishSprite = this.add.sprite(0, 0, `hd_fish_${color}`);
+        fishSprite.setDisplaySize(80, 80).setFlipX(true);
         
         const urlData = Phaser.Math.RND.pick(this.urls);
         

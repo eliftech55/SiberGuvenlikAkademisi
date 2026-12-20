@@ -49,14 +49,14 @@ export class MiniGameScene extends Phaser.Scene {
         }).setOrigin(1, 0.5).setDepth(101);
 
         // 4. Fish Guide (As requested)
-        const colorsWithSkeletons = ['blue', 'green', 'orange', 'pink', 'red'];
-        let frameName = `fish_${fishData.color}`;
-        if (fishData.type === 'skeleton' && colorsWithSkeletons.includes(fishData.color)) {
-            frameName = `fish_${fishData.color}_skeleton`;
+        const fishColor = fishData.color || 'blue';
+        let textureKey = `hd_fish_${fishColor}`;
+        if (fishData.type === 'skeleton') {
+            textureKey = `hd_fish_${fishColor}_skeleton`;
         }
 
-        this.guideFish = this.add.sprite(100, height - 100, 'fish_atlas', frameName);
-        this.guideFish.setScale(1.5).setDepth(100);
+        this.guideFish = this.add.sprite(100, height - 100, textureKey);
+        this.guideFish.setDisplaySize(96, 96).setDepth(100);
         this.tweens.add({
             targets: this.guideFish,
             y: height - 120,

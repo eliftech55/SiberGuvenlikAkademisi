@@ -134,8 +134,49 @@ class UIService {
         codenameEls.forEach(el => { if (el) el.innerText = profile.codename; });
         xpEls.forEach(el => { if (el) el.innerText = profile.xp || 0; });
 
-        this.renderColorPicker(profile?.metaData?.color || 'blue');
-        this.updateTypeButtons(profile?.metaData?.type || 'standard');
+        const fishData = profile?.metaData || { color: 'blue', type: 'standard' };
+        this.renderColorPicker(fishData.color || 'blue');
+        this.updateTypeButtons(fishData.type || 'standard');
+        this.updateProfileCharacterPreview(fishData);
+    }
+
+    updateProfileCharacterPreview(fishData) {
+        const previewImg = document.getElementById('profile-fish-preview');
+        const previewLabel = document.getElementById('profile-fish-label');
+        const color = fishData?.color || 'blue';
+        const type = fishData?.type || 'standard';
+
+        const colorLabels = {
+            blue: 'Mavi',
+            green: 'Yeşil',
+            orange: 'Turuncu',
+            pink: 'Pembe',
+            red: 'Kırmızı',
+            brown: 'Kahverengi',
+            grey: 'Gri'
+        };
+        const glowColors = {
+            blue: '#00f2ff',
+            green: '#00ff88',
+            orange: '#ffaa00',
+            pink: '#ff44cc',
+            red: '#ff4444',
+            brown: '#eab308',
+            grey: '#cbd5e1'
+        };
+
+        const src = type === 'skeleton'
+            ? `assets/fishpack/fish_${color}_skeleton.png`
+            : `assets/fishpack/fish_${color}.png`;
+
+        if (previewImg) {
+            previewImg.src = src;
+            previewImg.style.filter = `drop-shadow(0 12px 18px ${glowColors[color] || '#00f2ff'}66)`;
+        }
+        if (previewLabel) {
+            const typeText = type === 'skeleton' ? 'İskelet' : 'Standart';
+            previewLabel.innerText = `${colorLabels[color] || color} · ${typeText}`;
+        }
     }
 
     renderColorPicker(activeColor) {
@@ -434,7 +475,7 @@ class UIService {
                             <div style="font-size: 12px; color: #94a3b8;">Etkinlik: ${game.name}</div>
                         </div>
                     </div>
-                    <span class="badge-status-tag">${isUnlocked ? '✨ KAZANILDI (PARLAK)' : '🔒 SOLUK — KİLİTLİ'}</span>
+                    <span class="badge-status-tag">${isUnlocked ? '✨ KAZANILDI' : '🔒 KİLİTLİ'}</span>
                     <div class="badge-skill-box">
                         <b style="color: ${isUnlocked ? '#00f2ff' : '#94a3b8'};">${isUnlocked ? 'Kazanılan Beceri:' : 'Kazanmak İçin Gereken Beceri:'}</b><br>
                         ${game.badgeSkill}
@@ -457,7 +498,7 @@ class UIService {
                             <div style="font-size: 12px; color: #94a3b8;">Özel Rozet · ${game ? game.name : cb.gameScene}</div>
                         </div>
                     </div>
-                    <span class="badge-status-tag">${isUnlocked ? '✨ KAZANILDI (PARLAK)' : '🔒 SOLUK — KİLİTLİ'}</span>
+                    <span class="badge-status-tag">${isUnlocked ? '✨ KAZANILDI' : '🔒 KİLİTLİ'}</span>
                     <div class="badge-skill-box">
                         <b style="color: ${isUnlocked ? '#00f2ff' : '#94a3b8'};">${isUnlocked ? 'Kazanılan Beceri:' : 'Kazanmak İçin Gereken Beceri:'}</b><br>
                         ${cb.skill}
