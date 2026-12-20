@@ -115,7 +115,7 @@ export class CharacterCreationScene extends Phaser.Scene {
                 </div>
 
                 <div style="margin: 15px 0;">
-                    <label for="student-password" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">ÖĞRENCİ PAROLASI (öğretmen hesabı için):</label>
+                    <label for="student-password" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">ŞİFRE:</label>
                     <input type="password" id="student-password" class="cyber-input" style="width: 100%; padding: 10px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px;" placeholder="Parolanız varsa girin">
                 </div>
                 <button id="btn-save" class="cyber-button" style="width: 100%; padding: 14px; background: #f3ff00; color: #001a33; border: none; font-weight: bold; font-size: 18px; border-radius: 10px; cursor: pointer; margin-top: 10px;">GÖREVİ BAŞLAT</button>

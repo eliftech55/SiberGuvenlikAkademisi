@@ -9,6 +9,7 @@ import {
     teacherLogout,
     teacherRegister
 } from './teacherService.js';
+import { ACADEMY_GAMES } from '../config/academyCatalog.js';
 
 const panelId = 'teacher-panel-overlay';
 
@@ -29,10 +30,11 @@ const renderTeacherPanel = async () => {
         <div class="teacher-panel-card teacher-panel-wide">
             <button class="teacher-panel-close" id="teacher-panel-close">&times;</button>
             <div class="teacher-panel-heading">
-                <div><span class="teacher-panel-kicker">ÖĞRETMEN PANELİ</span><h2>Akademi sınıf yönetimi</h2></div>
+                <div class="teacher-panel-brand"><div class="teacher-octopus-avatar" aria-label="Bilgiç Ahtapot">🐙<span>📚</span></div><div><span class="teacher-panel-kicker">ÖĞRETMEN PANELİ</span><h2>Akademi sınıf yönetimi</h2></div></div>
                 <div class="teacher-panel-account">${teacher?.displayName || teacher?.email || 'Öğretmen'}</div>
             </div>
             <div id="teacher-panel-message" class="teacher-panel-message"></div>
+            <button id="teacher-panel-guide" class="teacher-guide-link" type="button">📘 Öğretmen Kılavuzunu Aç</button>
             <div class="teacher-panel-grid">
                 ${teacher?.role === 'admin' ? `
                 <section class="teacher-panel-section teacher-students-section">
@@ -63,6 +65,7 @@ const renderTeacherPanel = async () => {
     `;
 
     document.getElementById('teacher-panel-close').onclick = closePanel;
+    document.getElementById('teacher-panel-guide').onclick = () => document.getElementById('btn-teacher-guide')?.click();
     document.getElementById('teacher-panel-logout').onclick = async () => {
         await teacherLogout();
         window.dispatchEvent(new CustomEvent('teacher-auth-changed'));
@@ -104,15 +107,48 @@ const loadStudents = async () => {
     try {
         const result = await getTeacherStudents();
         const students = result.data?.students || [];
-        list.innerHTML = students.length ? students.map(student => `
-            <div class="teacher-student-card">
+        list.innerHTML = students.length ? students.map((student, index) => `
+            <button type="button" class="teacher-student-card teacher-student-button" data-student-index="${index}">
                 <div><strong>${student.codename}</strong><small>${student.completedGames?.length || 0} / 10 etkinlik tamamlandı</small></div>
                 <b>${student.xp || 0} XP</b>
-            </div>
+            </button>
         `).join('') : '<p class="teacher-empty-state">Henüz sınıfınıza öğrenci eklenmedi.</p>';
+        list.querySelectorAll('[data-student-index]').forEach(card => {
+            card.onclick = () => showStudentDetails(students[Number(card.dataset.studentIndex)]);
+        });
     } catch (error) {
         list.innerHTML = '<p class="teacher-empty-state">Öğrenci listesi yüklenemedi. Firebase Functions dağıtımını kontrol edin.</p>';
     }
+};
+
+const showStudentDetails = (student) => {
+    const root = document.getElementById(panelId);
+    if (!root || !student) return;
+    const completed = student.completedGames || [];
+    const activityRows = ACADEMY_GAMES.map(game => {
+        const completedGame = completed.includes(game.scene);
+        const best = student.bestGameScores?.[game.scene] ?? student.gameScores?.[game.scene] ?? 0;
+        const plays = student.playCounts?.[game.scene] || 0;
+        return `<div class="student-activity-row"><span>${game.name}</span><b>${completedGame ? 'Tamamlandı' : 'Bekliyor'}</b><small>${best} puan · ${plays} oynama</small></div>`;
+    }).join('');
+    const detail = document.createElement('div');
+    detail.className = 'student-detail-overlay';
+    detail.innerHTML = `
+        <div class="student-detail-card">
+            <button class="teacher-panel-close" type="button" aria-label="Kapat">&times;</button>
+            <div class="student-detail-avatar">🐙📚</div>
+            <h2>${student.codename} gelişim raporu</h2>
+            <div class="student-detail-stats">
+                <div><small>Toplam XP</small><strong>${student.xp || 0}</strong></div>
+                <div><small>Seviye</small><strong>${student.level || 1}</strong></div>
+                <div><small>Tamamlanan</small><strong>${completed.length} / 10</strong></div>
+            </div>
+            <h3>Etkinlik ayrıntıları</h3>
+            <div class="student-activity-list">${activityRows}</div>
+        </div>
+    `;
+    detail.querySelector('.teacher-panel-close').onclick = () => detail.remove();
+    root.appendChild(detail);
 };
 
 const loadTeachers = async () => {
