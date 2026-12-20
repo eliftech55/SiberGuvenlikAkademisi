@@ -225,7 +225,10 @@ const renderAuth = () => {
             } else {
                 await teacherLogin(email, password);
                 window.dispatchEvent(new CustomEvent('teacher-auth-changed'));
-                await renderTeacherPanel();
+                enterTeacherTestMode();
+                closePanel();
+                const activeScenes = window.phaserGame?.scene.getScenes(true) || [];
+                activeScenes[0]?.scene.start('HubScene');
             }
         } catch (error) {
             const messages = {
