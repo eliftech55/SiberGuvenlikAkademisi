@@ -79,7 +79,9 @@ const renderTeacherPanel = async () => {
         if (!confirm('Eski öğrenci hesaplarının parolaları 123456 olarak güncellensin mi?')) return;
         try {
             const result = await migrateStudentPasswords();
-            showMessage(`${result.data?.updated || 0} öğrenci hesabı güncellendi.`, 'success');
+            const updated = result.data?.updated || 0;
+            const skipped = result.data?.skipped || 0;
+            showMessage(`${updated} eski öğrenci hesabı 123456 yapıldı.${skipped ? ` ${skipped} hesap zaten parola hesabı olduğu için atlandı.` : ''}`, 'success');
             await loadStudents();
         } catch (error) {
             showMessage(error.message || 'Eski öğrenci hesapları güncellenemedi.', 'error');

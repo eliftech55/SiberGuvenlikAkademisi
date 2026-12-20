@@ -97,6 +97,7 @@ export const createProfile = async (codename, avatarType = 'fish', metaData = {}
     const docId = cleanName.toLowerCase();
     if (!password || password.length < 6) throw new Error('STUDENT_PASSWORD_REQUIRED');
     const authUser = await createStudentAccount(cleanName, password);
+    await signInWithEmailAndPassword(auth, studentAuthEmail(cleanName), password);
 
     const newProfile = {
         id: docId,

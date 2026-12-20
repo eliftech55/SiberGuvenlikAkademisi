@@ -9,7 +9,7 @@ import {
     signInWithEmailAndPassword,
     signOut
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where, serverTimestamp } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
 const TEACHER_KEY = 'cyber_academy_teacher';
@@ -79,23 +79,92 @@ const callTeacherFunction = async (name, data) => {
 };
 
 export const createStudentForTeacher = (codename, password) =>
-    callTeacherFunction('createStudent', { codename: codename.trim(), password });
+    createStudentAccountForTeacher(codename.trim(), password);
 
 export const addExistingStudentForTeacher = (codename) =>
-    callTeacherFunction('addExistingStudent', { codename: codename.trim() });
+    addExistingStudentClient(codename.trim());
 
 export const resetStudentPassword = (codename, password) =>
     callTeacherFunction('resetStudentPassword', { codename: codename.trim(), password });
 
-export const getTeacherStudents = () => callTeacherFunction('getTeacherStudents', {});
+export const getTeacherStudents = async () => {
+    const teacher = getLocalTeacher();
+    if (!teacher?.uid) throw new Error('TEACHER_LOGIN_REQUIRED');
+    const snap = await getDocs(query(collection(db, 'profiles'), where('teacherIds', 'array-contains', teacher.uid)));
+    return { data: { students: snap.docs.map(student => ({ id: student.id, ...student.data() })) } };
+};
 
-export const migrateStudentPasswords = () => callTeacherFunction('migrateLegacyStudents', {});
+export const migrateStudentPasswords = async () => {
+    const teacher = getLocalTeacher();
+    if (!teacher?.uid) throw new Error('TEACHER_LOGIN_REQUIRED');
+    const snap = await getDocs(collection(db, 'profiles'));
+    let updated = 0;
+    let skipped = 0;
+
+    for (const profileDoc of snap.docs) {
+        const profile = profileDoc.data();
+        if (profile.role === 'teacher' || !profile.codename) continue;
+        if (profile.authUid) {
+            skipped += 1;
+            continue;
+        }
+
+        const student = await createStudentAccount(profile.codename, '123456');
+        await updateDoc(profileDoc.ref, {
+            authUid: student.uid,
+            role: 'student',
+            teacherIds: [teacher.uid]
+        });
+        updated += 1;
+    }
+    return { data: { updated, skipped } };
+};
+
+const createStudentAccountForTeacher = async (codename, password) => {
+    const teacher = getLocalTeacher();
+    if (!teacher?.uid) throw new Error('TEACHER_LOGIN_REQUIRED');
+    const id = codename.toLowerCase();
+    const existing = await getDoc(doc(db, 'profiles', id));
+    if (existing.exists()) throw new Error('Bu kod adı zaten kayıtlı.');
+    const student = await createStudentAccount(codename, password);
+    await setDoc(doc(db, 'profiles', id), {
+        id,
+        authUid: student.uid,
+        role: 'student',
+        codename,
+        avatar_type: 'fish',
+        metaData: { color: 'blue', type: 'standard' },
+        xp: 0,
+        level: 1,
+        badges: [],
+        completedGames: [],
+        gameScores: {},
+        bestGameScores: {},
+        playCounts: {},
+        customBadges: [],
+        leaderboardVisible: false,
+        teacherIds: [teacher.uid],
+        onboardingCompleted: false,
+        created_at: new Date().toISOString()
+    });
+    return { data: { codename } };
+};
+
+const addExistingStudentClient = async (codename) => {
+    const teacher = getLocalTeacher();
+    if (!teacher?.uid) throw new Error('TEACHER_LOGIN_REQUIRED');
+    const ref = doc(db, 'profiles', codename.toLowerCase());
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new Error('Öğrenci bulunamadı.');
+    const data = snap.data();
+    await updateDoc(ref, { teacherIds: [...new Set([...(data.teacherIds || []), teacher.uid])] });
+    return { data: { codename: data.codename } };
+};
 
 export const createStudentAccount = async (codename, password) => {
     const email = studentAuthEmail(codename);
     const credential = await createUserWithEmailAndPassword(studentRegistrationAuth, email, password);
     await signOut(studentRegistrationAuth);
-    await signInWithEmailAndPassword(auth, email, password);
     return credential.user;
 };
 
