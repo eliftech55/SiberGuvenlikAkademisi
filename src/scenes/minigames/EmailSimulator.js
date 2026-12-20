@@ -102,8 +102,9 @@ export class EmailSimulator extends MiniGameScene {
         if (this.guideFish) {
             this.tweens.killTweensOf(this.guideFish);
             this.guideFish.setPosition(90, height - 130);
-            // Keep the guide fish at the same normal size used by the other games.
-            this.guideFish.setScale(1);
+            // Preserve the shared 96x96 guide-fish size instead of using the
+            // texture's native dimensions, which can make this fish oversized.
+            this.guideFish.setDisplaySize(96, 96);
             this.guideFish.setDepth(150);
             this.tweens.add({
                 targets: this.guideFish,
