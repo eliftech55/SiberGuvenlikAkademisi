@@ -28,7 +28,7 @@ A full HTML5 educational browser game built with Phaser.js and Supabase.
 ## Features
 
 - **Avatar Creation:** Choose a codename and avatar.
-- **7 Mini-Games:** Specialized missions to earn badges.
+- **10 Mini-Games:** Specialized missions to earn badges, including cyberbullying, license types, and AI awareness.
 - **Cloud Sync:** Progress saved to Supabase with offline support.
 - **Modular Architecture:** Easy to add new missions.
 

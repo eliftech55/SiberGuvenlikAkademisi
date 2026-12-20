@@ -102,7 +102,8 @@ export class EmailSimulator extends MiniGameScene {
         if (this.guideFish) {
             this.tweens.killTweensOf(this.guideFish);
             this.guideFish.setPosition(90, height - 130);
-            this.guideFish.setScale(1.5);
+            // Keep the guide fish at the same normal size used by the other games.
+            this.guideFish.setScale(1);
             this.guideFish.setDepth(150);
             this.tweens.add({
                 targets: this.guideFish,
