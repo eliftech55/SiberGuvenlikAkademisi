@@ -198,7 +198,8 @@ const renderAuth = () => {
                 'auth/operation-not-allowed': 'Firebase Authentication’da E-posta/Parola sağlayıcısı etkin değil.',
                 'auth/too-many-requests': 'Çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar deneyin.'
             };
-            showMessage(messages[error.message] || error.message || 'İşlem tamamlanamadı.', 'error');
+            const errorKey = error.code || error.message;
+            showMessage(messages[errorKey] || error.message || 'İşlem tamamlanamadı.', 'error');
         }
     };
     document.getElementById('teacher-forgot-password').onclick = async () => {
