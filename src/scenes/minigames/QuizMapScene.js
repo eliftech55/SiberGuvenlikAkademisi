@@ -22,6 +22,7 @@ export class QuizMapScene extends MiniGameScene {
     create() {
         const { width, height } = this.cameras.main;
         this.createBaseUI(this.mapConfig.title);
+        this.createSceneAtmosphere(width, height);
 
         this.add.text(width / 2, 82, this.mapConfig.title, {
             fontSize: '26px', fill: '#f3ff00', fontStyle: 'bold',
@@ -35,13 +36,28 @@ export class QuizMapScene extends MiniGameScene {
         if (this.guideFish) this.guideFish.setDepth(1000);
     }
 
+    createSceneAtmosphere() {}
+
+    getTheme() {
+        return this.mapConfig.theme || {
+            primary: 0x00f2ff,
+            secondary: 0x00c853,
+            panel: 0x031d30,
+            tile: 0x284d68,
+            line: 0x1c5874,
+            text: '#dff9ff',
+            choiceIcons: ['🛡️', '🔎', '🤝']
+        };
+    }
+
     createJourneyMap(width) {
+        const theme = this.getTheme();
         const startX = 175;
         const tileWidth = 130;
         const gap = 18;
         const rows = [112, 151];
         const path = this.add.graphics().setDepth(104);
-        path.lineStyle(4, 0x1c5874, 0.9);
+        path.lineStyle(4, theme.line, 0.95);
         path.beginPath();
         path.moveTo(startX - 45, rows[0]);
         for (let i = 0; i < 10; i++) {
@@ -59,8 +75,8 @@ export class QuizMapScene extends MiniGameScene {
             const row = Math.floor(i / 5);
             const x = startX + col * (tileWidth + gap);
             const node = this.add.container(x, rows[row]).setDepth(106);
-            const tile = this.add.rectangle(0, 0, tileWidth, 31, 0x284d68, 1)
-                .setStrokeStyle(2, 0x7dd3fc);
+            const tile = this.add.rectangle(0, 0, tileWidth, 31, theme.tile, 1)
+                .setStrokeStyle(2, theme.primary);
             const label = this.add.text(0, 0, `PARÇA ${i + 1}`, {
                 fontSize: '11px', fill: '#ffffff', fontStyle: 'bold'
             }).setOrigin(0.5);
@@ -71,31 +87,32 @@ export class QuizMapScene extends MiniGameScene {
         }
 
         this.homeMarker = this.add.container(1100, 132).setDepth(107);
-        const home = this.add.circle(0, 0, 27, 0x00c853).setStrokeStyle(3, 0xf3ff00);
-        const homeIcon = this.add.text(0, -2, '⌂', { fontSize: '28px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
+        const home = this.add.circle(0, 0, 27, theme.secondary).setStrokeStyle(3, theme.primary);
+        const homeIcon = this.add.text(0, -2, this.mapConfig.homeIcon || '⌂', { fontSize: '28px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
         this.homeMarker.add([home, homeIcon]);
-        this.add.text(1100, 169, 'GÜVENLİ EV', { fontSize: '11px', fill: '#b7f7d0', fontStyle: 'bold' }).setOrigin(0.5).setDepth(108);
+        this.add.text(1100, 169, 'GÜVENLİ EV', { fontSize: '11px', fill: theme.text, fontStyle: 'bold' }).setOrigin(0.5).setDepth(108);
 
         this.mapLabel = this.add.text(width / 2, 184, '', {
-            fontSize: '15px', fill: '#dff9ff', fontStyle: 'bold'
+            fontSize: '15px', fill: theme.text, fontStyle: 'bold'
         }).setOrigin(0.5).setDepth(110);
         this.updateMap();
     }
 
     updateMap() {
+        const theme = this.getTheme();
         const completed = this.questionIndex;
         this.mapNodes.forEach((node, index) => {
             const tile = node.getData('tile');
             const label = node.getData('label');
             if (index < completed) {
-                tile.setFillStyle(0x00c853);
-                label.setText('✓ TAMAM');
+                tile.setFillStyle(theme.secondary);
+                label.setText(`${this.mapConfig.mapIcon || '✓'} TAMAM`);
             } else if (index === completed) {
-                tile.setFillStyle(0xf3ff00);
+                tile.setFillStyle(theme.primary);
                 label.setText(`PARÇA ${index + 1}`);
                 label.setColor('#06283d');
             } else {
-                tile.setFillStyle(0x284d68);
+                tile.setFillStyle(theme.tile);
                 label.setText(`PARÇA ${index + 1}`);
                 label.setColor('#ffffff');
             }
@@ -104,19 +121,26 @@ export class QuizMapScene extends MiniGameScene {
     }
 
     renderQuestion() {
+        const theme = this.getTheme();
         this.questionPanel.removeAll(true);
         const question = this.mapConfig.questions[this.questionIndex];
         if (!question) return;
         this.answerLocked = false;
 
         const panel = this.add.graphics();
-        panel.fillStyle(0x031d30, 0.94);
+        panel.fillStyle(theme.panel, 0.96);
         panel.fillRoundedRect(-555, -232, 1110, 425, 22);
-        panel.lineStyle(2, 0x00f2ff, 0.75);
+        panel.lineStyle(2, theme.primary, 0.85);
         panel.strokeRoundedRect(-555, -232, 1110, 425, 22);
 
+        const chapter = this.add.text(-515, -216, this.mapConfig.chapterLabel || 'GÜVENLİ KARAR', {
+            fontSize: '11px', fill: theme.text, fontStyle: 'bold',
+            backgroundColor: 'rgba(0,0,0,0.25)', padding: { x: 8, y: 5 }
+        }).setOrigin(0, 0.5);
+        this.questionPanel.add(chapter);
+
         const title = this.add.text(0, -205, `${this.questionIndex + 1}. ${question.title}`, {
-            fontSize: '22px', fill: '#00f2ff', fontStyle: 'bold', align: 'center',
+            fontSize: '22px', fill: theme.primary === 0xffd166 ? '#ffe08a' : '#ff9fcf', fontStyle: 'bold', align: 'center',
             wordWrap: { width: 1020 }
         }).setOrigin(0.5);
         const situation = this.add.text(0, -145, question.situation, {
@@ -130,22 +154,25 @@ export class QuizMapScene extends MiniGameScene {
             const x = (index - 1) * 365;
             const optionContainer = this.add.container(x, 35);
             const bg = this.add.graphics();
-            bg.fillStyle(0x123b52, 1);
+            bg.fillStyle(theme.tile, 1);
             bg.fillRoundedRect(-optionWidth / 2, -55, optionWidth, 125, 14);
-            bg.lineStyle(2, 0x267a96, 1);
+            bg.lineStyle(2, theme.primary, 0.8);
             bg.strokeRoundedRect(-optionWidth / 2, -55, optionWidth, 125, 14);
+            const icon = this.add.text(0, -37, theme.choiceIcons?.[index] || String.fromCharCode(65 + index), {
+                fontSize: '20px', fill: '#ffffff', fontStyle: 'bold'
+            }).setOrigin(0.5);
             const letter = this.add.text(-optionWidth / 2 + 18, -38, `${String.fromCharCode(65 + index)})`, {
-                fontSize: '18px', fill: '#f3ff00', fontStyle: 'bold'
+                fontSize: '18px', fill: theme.primary === 0xffd166 ? '#ffe08a' : '#ff9fcf', fontStyle: 'bold'
             });
             const text = this.add.text(0, 5, option.text, {
                 fontSize: '15px', fill: '#ffffff', align: 'center',
                 wordWrap: { width: optionWidth - 35 }, lineSpacing: 3
             }).setOrigin(0.5);
-            optionContainer.add([bg, letter, text]);
+            optionContainer.add([bg, icon, letter, text]);
             optionContainer.setSize(optionWidth, 125);
             optionContainer.setInteractive({ useHandCursor: true });
-            optionContainer.on('pointerover', () => bg.setFillStyle(0x1c5874));
-            optionContainer.on('pointerout', () => bg.setFillStyle(0x123b52));
+            optionContainer.on('pointerover', () => this.paintOptionBackground(bg, theme.primary, theme));
+            optionContainer.on('pointerout', () => this.paintOptionBackground(bg, theme.tile, theme));
             optionContainer.on('pointerdown', () => this.chooseOption(option, optionContainer));
             this.questionPanel.add(optionContainer);
         });
@@ -155,6 +182,14 @@ export class QuizMapScene extends MiniGameScene {
             wordWrap: { width: 980 }, lineSpacing: 4
         }).setOrigin(0.5);
         this.questionPanel.add(this.feedbackText);
+    }
+
+    paintOptionBackground(graphics, color, theme) {
+        graphics.clear();
+        graphics.fillStyle(color, 1);
+        graphics.fillRoundedRect(-165, -55, 330, 125, 14);
+        graphics.lineStyle(2, theme.primary, 0.8);
+        graphics.strokeRoundedRect(-165, -55, 330, 125, 14);
     }
 
     chooseOption(option, selected) {

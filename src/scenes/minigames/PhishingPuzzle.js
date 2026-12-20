@@ -61,7 +61,7 @@ export class PhishingPuzzle extends MiniGameScene {
                 }
             } else {
                 this.updateScore(-50);
-                this.showGuideMessage("ÖÖĞK! Bu çok şüpheli!");
+                this.showGuideMessage("Bu bağlantı çok şüpheli!");
                 this.cameras.main.shake(250, 0.015);
                 target.destroy(); // Ensure it disappears
             }

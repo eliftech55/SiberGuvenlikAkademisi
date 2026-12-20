@@ -5,6 +5,18 @@ export class LicenseTypes extends QuizMapScene {
         super('LicenseTypes', {
             title: 'Hazine Adası: Lisans Türleri',
             badgeId: 'license_navigator',
+            chapterLabel: 'HAZİNE ADASI • ETİKETİ OKU',
+            mapIcon: '🪙',
+            homeIcon: '🏠',
+            theme: {
+                primary: 0xffd166,
+                secondary: 0x00b981,
+                panel: 0x102a43,
+                tile: 0x31546b,
+                line: 0x9b6b39,
+                text: '#fff1c7',
+                choiceIcons: ['🔒', '©️', '🧭']
+            },
             intro: 'Hazine Adası’nda her sandığın bir lisans etiketi var. Etiketi okuyup doğru kararlarla Siber Balık’ın güvenli ev haritasını tamamla.',
             questions: [
                 { title: 'Kilitli sandık: © Tüm hakları saklıdır', situation: 'Bir mercan fotoğrafının köşesinde “© Tüm hakları saklıdır” yazıyor. Sununda kullanmak istiyorsun.', options: [
@@ -61,18 +73,24 @@ export class LicenseTypes extends QuizMapScene {
         });
     }
 
-    preload() {
-        this.load.image('license_icons_reference', 'assets/license-icons-reference.png');
+    createSceneAtmosphere(width, height) {
+        const island = this.add.graphics().setDepth(3);
+        island.fillStyle(0xc68a4a, 0.22);
+        island.fillEllipse(90, height - 42, 220, 92);
+        island.fillEllipse(width - 90, height - 42, 220, 92);
+        island.fillStyle(0xf5c96a, 0.32);
+        island.fillEllipse(width / 2, height - 20, width * 0.8, 74);
+
+        const chest = this.add.image(78, 124, 'chest_closed').setScale(0.16).setDepth(5).setAlpha(0.9);
+        this.tweens.add({ targets: chest, y: 116, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.add.text(78, 157, 'HAZİNE', { fontSize: '10px', fill: '#ffe8a3', fontStyle: 'bold' }).setOrigin(0.5).setDepth(6);
+
+        const compass = this.add.container(width - 75, 122).setDepth(5);
+        const ring = this.add.circle(0, 0, 26, 0x1a344a, 0.95).setStrokeStyle(3, 0xffd166);
+        const needle = this.add.triangle(0, -4, 0, -18, 8, 8, -8, 8, 0xffd166);
+        compass.add([ring, needle]);
+        this.tweens.add({ targets: compass, angle: 8, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.add.text(width - 75, 157, 'PUSULA', { fontSize: '10px', fill: '#fff1c7', fontStyle: 'bold' }).setOrigin(0.5).setDepth(6);
     }
 
-    create() {
-        super.create();
-        this.add.image(1100, 70, 'license_icons_reference')
-            .setDisplaySize(145, 82)
-            .setAlpha(0.92)
-            .setDepth(115);
-        this.add.text(1100, 113, 'CC ikonları', {
-            fontSize: '10px', fill: '#dff9ff', fontStyle: 'bold'
-        }).setOrigin(0.5).setDepth(116);
-    }
 }

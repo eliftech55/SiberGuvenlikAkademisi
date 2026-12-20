@@ -5,6 +5,18 @@ export class CyberBullying extends QuizMapScene {
         super('CyberBullying', {
             title: 'Mercan Resifi: Siber Zorbalık',
             badgeId: 'cyber_bullying_guardian',
+            chapterLabel: 'MERCAN RESİFİ • DESTEK OL',
+            mapIcon: '🪸',
+            homeIcon: '🐚',
+            theme: {
+                primary: 0xff72b7,
+                secondary: 0x00c88a,
+                panel: 0x101d3b,
+                tile: 0x203a61,
+                line: 0x6b4f92,
+                text: '#dff7ff',
+                choiceIcons: ['🙈', '⚡', '🤝']
+            },
             intro: 'Siber Balık, Mercan Resifi’nde zorbalıkla karşılaşan arkadaşlarına destek olup güvenli eve dönmek istiyor. Doğru yanıtlarla haritayı tamamla.',
             questions: [
                 { title: 'Sürüden dışlanan deniz yıldızı', situation: 'Deniz Yıldızı Deniz’in mesajlarına kahkaha bırakılıyor ve onsuz yeni bir grup kuruluyor. Arkadaşın olarak ne yaparsın?', options: [
@@ -12,7 +24,7 @@ export class CyberBullying extends QuizMapScene {
                     { text: 'Sürüye aynı şekilde karşılık veririm.', feedback: 'Karşılık vermek olayı büyütür; sen de zorbalığa katılmış olursun.' },
                     { text: 'Deniz’e destek olur, ekran görüntüsü alır ve Bilge Kaplumbağa’ya giderim.', correct: true }
                 ] },
-                { title: 'Dalbadaki komik an', situation: 'Deniz Atı Ela’nın düşerken çekilen fotoğrafı komik bir yazıyla Dalga Panosu’nda paylaşıldı. Fotoğraf sana da ulaştı.', options: [
+                { title: 'Dalış dersindeki komik an', situation: 'Deniz Atı Ela’nın düşerken çekilen fotoğrafı komik bir yazıyla Dalga Panosu’nda paylaşıldı. Fotoğraf sana da ulaştı.', options: [
                     { text: 'Ben de arkadaşlarıma iletirim, herkes gülüyor.', feedback: 'İletmek yayılmayı büyütür. Görüntü için izin gerekir.' },
                     { text: 'İletmem, Ela’ya haber verir ve kaldırılması için öğretmene söylerim.', correct: true },
                     { text: 'Sadece kendi cihazımdan silerim.', feedback: 'İyi bir başlangıçtır ama fotoğraf panoda durmaya devam eder.' }
@@ -59,5 +71,46 @@ export class CyberBullying extends QuizMapScene {
                 ] }
             ]
         });
+    }
+
+    createSceneAtmosphere(width, height) {
+        const reef = this.add.graphics().setDepth(3);
+        reef.fillStyle(0x31245d, 0.22);
+        reef.fillRect(0, 70, width, height - 70);
+        reef.fillStyle(0x2f164f, 0.85);
+        reef.fillEllipse(72, height - 45, 150, 74);
+        reef.fillEllipse(width - 68, height - 48, 170, 80);
+        this.drawCoral(reef, 55, height - 60, 0xff5f8f, 1.1);
+        this.drawCoral(reef, width - 55, height - 58, 0xffa24c, 0.95);
+        this.drawCoral(reef, width - 180, height - 45, 0x9b6cff, 0.7);
+
+        [
+            { x: 70, y: 225, text: '💬', tint: '#ff9fcf' },
+            { x: width - 70, y: 250, text: '🛡️', tint: '#9de7ff' },
+            { x: 80, y: 330, text: '🤝', tint: '#b9ffd8' }
+        ].forEach((bubble, index) => {
+            const g = this.add.graphics().setDepth(4);
+            g.fillStyle(0x10294a, 0.9);
+            g.fillRoundedRect(bubble.x - 25, bubble.y - 20, 50, 40, 14);
+            g.lineStyle(2, index === 0 ? 0xff72b7 : 0x7dd3fc, 0.8);
+            g.strokeRoundedRect(bubble.x - 25, bubble.y - 20, 50, 40, 14);
+            this.add.text(bubble.x, bubble.y, bubble.text, { fontSize: '20px' }).setOrigin(0.5).setDepth(5);
+        });
+    }
+
+    drawCoral(graphics, x, y, color, scale) {
+        graphics.lineStyle(8 * scale, color, 0.95);
+        graphics.beginPath();
+        graphics.moveTo(x, y);
+        graphics.lineTo(x - 8 * scale, y - 50 * scale);
+        graphics.moveTo(x, y - 14 * scale);
+        graphics.lineTo(x + 23 * scale, y - 70 * scale);
+        graphics.moveTo(x + 4 * scale, y - 28 * scale);
+        graphics.lineTo(x - 30 * scale, y - 82 * scale);
+        graphics.strokePath();
+        graphics.fillStyle(color, 0.9);
+        graphics.fillCircle(x - 8 * scale, y - 52 * scale, 7 * scale);
+        graphics.fillCircle(x + 23 * scale, y - 70 * scale, 7 * scale);
+        graphics.fillCircle(x - 30 * scale, y - 82 * scale, 7 * scale);
     }
 }
