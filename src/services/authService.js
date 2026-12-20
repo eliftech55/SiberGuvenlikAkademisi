@@ -18,6 +18,8 @@ import {
 
 const PROFILE_KEY = 'cyber_academy_profile';
 const ACCOUNTS_KEY = 'caq_local_accounts';
+const TEACHER_TEST_MODE_KEY = 'caq_teacher_test_mode';
+const TEACHER_TEST_BACKUP_KEY = 'caq_teacher_test_backup';
 
 // Helper for safe timeout on network queries
 export const withTimeout = (promise, ms = 1500) => {
@@ -87,6 +89,57 @@ export const logout = () => {
     } catch (e) {
         console.error('Logout error:', e);
     }
+};
+
+export const enterTeacherTestMode = () => {
+    const teacherData = (() => {
+        try { return JSON.parse(localStorage.getItem('cyber_academy_teacher') || 'null'); }
+        catch (error) { return null; }
+    })();
+    const currentProfile = getLocalProfile();
+    if (!localStorage.getItem(TEACHER_TEST_BACKUP_KEY) && currentProfile && !currentProfile.isTeacherTestProfile) {
+        localStorage.setItem(TEACHER_TEST_BACKUP_KEY, JSON.stringify(currentProfile));
+    }
+
+    const teacherName = teacherData?.email?.split('@')[0] || 'ogretmen';
+    const testProfile = {
+        id: `teacher-test-${teacherData?.uid || teacherName}`,
+        authUid: teacherData?.uid || '',
+        role: 'teacher-test',
+        isTeacherTestProfile: true,
+        codename: `Öğretmen-${teacherName}`.slice(0, 20),
+        avatar_type: 'fish',
+        metaData: { color: 'blue', type: 'standard' },
+        xp: 0,
+        level: 1,
+        badges: [],
+        completedGames: [],
+        gameScores: {},
+        bestGameScores: {},
+        playCounts: {},
+        customBadges: [],
+        leaderboardVisible: false,
+        onboardingCompleted: true,
+        created_at: new Date().toISOString()
+    };
+    saveLocalProfile(testProfile);
+    localStorage.setItem(TEACHER_TEST_MODE_KEY, 'true');
+    return testProfile;
+};
+
+export const exitTeacherTestMode = () => {
+    if (localStorage.getItem(TEACHER_TEST_MODE_KEY) !== 'true') return;
+    const backup = localStorage.getItem(TEACHER_TEST_BACKUP_KEY);
+    try {
+        const accounts = getAllLocalAccounts().filter(account => !account.isTeacherTestProfile);
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+    } catch (error) {}
+    localStorage.removeItem(TEACHER_TEST_MODE_KEY);
+    localStorage.removeItem(TEACHER_TEST_BACKUP_KEY);
+    if (backup) {
+        try { saveLocalProfile(JSON.parse(backup)); return; } catch (error) {}
+    }
+    logout();
 };
 
 /**

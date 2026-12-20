@@ -10,6 +10,7 @@ import {
     teacherRegister
 } from './teacherService.js';
 import { ACADEMY_GAMES } from '../config/academyCatalog.js';
+import { enterTeacherTestMode, exitTeacherTestMode } from './authService.js';
 
 const panelId = 'teacher-panel-overlay';
 
@@ -60,13 +61,23 @@ const renderTeacherPanel = async () => {
                     <div id="teacher-students-list" class="teacher-students-list">Yükleniyor...</div>
                 </section>
             </div>
-            <div class="teacher-panel-actions"><button id="teacher-panel-logout" class="header-button logout">ÖĞRETMEN OTURUMUNU KAPAT</button></div>
+            <div class="teacher-panel-actions">
+                <button id="teacher-enter-academy" class="cyber-button" type="button">🎮 AKADEMİYE GİR VE TEST ET</button>
+                <button id="teacher-panel-logout" class="header-button logout">ÖĞRETMEN OTURUMUNU KAPAT</button>
+            </div>
         </div>
     `;
 
     document.getElementById('teacher-panel-close').onclick = closePanel;
     document.getElementById('teacher-panel-guide').onclick = () => document.getElementById('btn-teacher-guide')?.click();
+    document.getElementById('teacher-enter-academy').onclick = () => {
+        enterTeacherTestMode();
+        closePanel();
+        const activeScenes = window.phaserGame?.scene.getScenes(true) || [];
+        activeScenes[0]?.scene.start('HubScene');
+    };
     document.getElementById('teacher-panel-logout').onclick = async () => {
+        exitTeacherTestMode();
         await teacherLogout();
         window.dispatchEvent(new CustomEvent('teacher-auth-changed'));
         closePanel();

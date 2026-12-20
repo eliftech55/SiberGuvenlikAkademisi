@@ -1,9 +1,9 @@
-import { getLocalProfile, logout, getLeaderboard, updateMetaData, updateLeaderboardPreference, addCustomBadge, removeCustomBadge } from './authService.js';
+import { getLocalProfile, logout, exitTeacherTestMode, getLeaderboard, updateMetaData, updateLeaderboardPreference, addCustomBadge, removeCustomBadge } from './authService.js';
 import { audioService } from './audioService.js';
 import { speechService, earButtonHTML } from './speechService.js';
 import { ACADEMY_GAMES, computeActivitySuccess } from '../config/academyCatalog.js';
 import { openTeacherPanel } from './teacherPanelService.js';
-import { getLocalTeacher } from './teacherService.js';
+import { getLocalTeacher, teacherLogout } from './teacherService.js';
 
 class UIService {
     constructor() {
@@ -306,6 +306,13 @@ class UIService {
         if (btnLogout) {
             btnLogout.onclick = () => {
                 if (confirm("Oturumu kapatıp karakter seçim ekranına dönmek istediğinize emin misiniz?")) {
+                    if (getLocalTeacher()?.uid) {
+                        exitTeacherTestMode();
+                        teacherLogout();
+                        window.dispatchEvent(new CustomEvent('teacher-auth-changed'));
+                        window.location.reload();
+                        return;
+                    }
                     logout();
                     // Clear UI overlay
                     const overlay = document.getElementById('ui-overlay');
