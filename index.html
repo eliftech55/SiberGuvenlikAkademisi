@@ -28,6 +28,8 @@
         <div class="header-right">
             <button id="btn-back-to-campus" class="header-button back-btn" style="display: none;">🏠 KAMPÜSE DÖN</button>
             <button id="btn-how-to-play" class="header-button">❓ NASIL OYNANIR?</button>
+            <button id="btn-teacher-panel" class="header-button">👩‍🏫 ÖĞRETMEN PANELİ</button>
+            <button id="btn-teacher-guide" class="header-button">👩‍🏫 ÖĞRETMEN KILAVUZU</button>
             <div class="volume-control">
                 <span id="vol-icon">🔊</span>
                 <input type="range" id="vol-slider" min="0" max="1" step="0.1" value="0.3">
@@ -51,6 +53,56 @@
             <div style="border-bottom: 1px solid rgba(243, 255, 0, 0.3); margin: 12px 0 20px 0;"></div>
             <div id="inst-body"></div>
             <button class="close-btn-footer">ANLADIM, BAŞLA!</button>
+        </div>
+    </div>
+
+    <!-- Teacher Quick Guide Modal -->
+    <div id="teacher-guide-modal" class="modal">
+        <div class="modal-content teacher-guide-content">
+            <button class="close-teacher-guide">&times;</button>
+            <h2>ÖĞRETMEN KISA KILAVUZU</h2>
+            <p class="teacher-guide-lead">Siber Güvenlik Akademisi’ni derse hazırlamak, uygun etkinliği seçmek ve öğrenme sürecini gözlemlemek için hızlı rehber.</p>
+            <div class="teacher-guide-grid">
+                <section>
+                    <h3>1. Hazırlık</h3>
+                    <ul>
+                        <li>Güncel tarayıcı ve mümkünse kulaklık bulunan bir cihaz hazırlayın.</li>
+                        <li>Öğrencilerden gerçek ad, fotoğraf, adres, telefon, parola veya doğrulama kodu istemeyin; kod ad kullanın.</li>
+                        <li>Oyunun canlı bağlantısını ve seçtiğiniz etkinliklerin “Nasıl Oynanır?” açıklamasını önceden kontrol edin.</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>2. Süre önerisi</h3>
+                    <ul>
+                        <li>Kurulum ve hedef: 5 dakika</li>
+                        <li>Bir etkinlik: 15–25 dakika</li>
+                        <li>İkili paylaşım ve tartışma: 10 dakika</li>
+                        <li>Çıkış bileti / değerlendirme: 5 dakika</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>3. Etkinlik seçimi</h3>
+                    <ul>
+                        <li>Oltalama ve e-posta için Güvenli E-posta, URL Sörf veya Oltalama Avcısı’nı seçin.</li>
+                        <li>Parola ve mahremiyet için Hazine Şifresi veya Gizlilik Yapılandırıcı’yı seçin.</li>
+                        <li>Değerler ve dijital vatandaşlık için Mercan Resifi’ni seçin.</li>
+                        <li>Telif/lisans için Hazine Adası’nı, yapay zekâ okuryazarlığı için Yansıma Körfezi’ni seçin.</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>4. Gözlem formu</h3>
+                    <p>Öğrencinin adını değil, kod adını ve gözlenen davranışı not edin:</p>
+                    <div class="observation-table" role="table" aria-label="Öğretmen gözlem formu">
+                        <div class="observation-row observation-head"><span>Kriter</span><span>Gözlem</span></div>
+                        <div class="observation-row"><span>Kanıtı inceliyor</span><span>☐ Başladı ☐ Gelişiyor ☐ Uyguluyor</span></div>
+                        <div class="observation-row"><span>Güvenli seçimi gerekçelendiriyor</span><span>☐ Başladı ☐ Gelişiyor ☐ Uyguluyor</span></div>
+                        <div class="observation-row"><span>Yanlışından yararlanıyor</span><span>☐ Başladı ☐ Gelişiyor ☐ Uyguluyor</span></div>
+                        <div class="observation-row"><span>Yardım/bildirim adımını biliyor</span><span>☐ Başladı ☐ Gelişiyor ☐ Uyguluyor</span></div>
+                    </div>
+                </section>
+            </div>
+            <div class="teacher-guide-note"><b>Ders sonrası:</b> “Hangi kanıtı gördün?”, “Başka nasıl doğrularsın?” ve “Gerçek hayatta kime bildirirsin?” sorularıyla öğrencinin kararını açıklamasını isteyin. Puanı not yerine biçimlendirici geri bildirim olarak kullanın.</div>
+            <button class="close-btn-footer close-teacher-guide">KILAVUZU KAPAT</button>
         </div>
     </div>
 
@@ -140,6 +192,11 @@
 
                     <div class="profile-section">
                         <h3 style="color: #f3ff00;">Liderlik Tablosu</h3>
+                        <label class="leaderboard-preference">
+                            <input type="checkbox" id="leaderboard-opt-in" />
+                            <span>Puanımı liderlik tablosunda göster</span>
+                        </label>
+                        <p class="leaderboard-privacy-note">Varsayılan görünüm yalnızca kendi ilerlemeni gösterir. Seçersen kod adın ve XP’in liderlik listesinde görünür.</p>
                         <div id="leaderboard-list-box" style="background: rgba(0,0,0,0.4); border-radius: 10px; padding: 15px; font-size: 14px; max-height: 250px; overflow-y: auto;">
                             Yükleniyor...
                         </div>

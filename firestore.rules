@@ -2,8 +2,28 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /profiles/{document} {
-      allow read, write: if true;
+    function signedIn() { return request.auth != null; }
+
+    match /teachers/{teacherId} {
+      allow create: if signedIn()
+        && request.auth.uid == teacherId
+        && request.resource.data.role == 'teacher'
+        && request.resource.data.email == request.auth.token.email;
+      allow read, update: if signedIn() && request.auth.uid == teacherId;
+      allow delete: if false;
+    }
+
+    match /profiles/{codename} {
+      allow read: if signedIn()
+        && (resource.data.authUid == request.auth.uid || resource.data.leaderboardVisible == true);
+      allow create: if signedIn()
+        && request.resource.data.authUid == request.auth.uid
+        && request.resource.data.role == 'student';
+      allow update: if signedIn()
+        && resource.data.authUid == request.auth.uid
+        && request.resource.data.authUid == request.auth.uid
+        && request.resource.data.role == resource.data.role;
+      allow delete: if false;
     }
   }
 }

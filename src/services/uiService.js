@@ -1,13 +1,15 @@
-import { getLocalProfile, logout, getLeaderboard, updateMetaData, addCustomBadge, removeCustomBadge } from './authService.js';
+import { getLocalProfile, logout, getLeaderboard, updateMetaData, updateLeaderboardPreference, addCustomBadge, removeCustomBadge } from './authService.js';
 import { audioService } from './audioService.js';
 import { speechService, earButtonHTML } from './speechService.js';
 import { ACADEMY_GAMES, computeActivitySuccess } from '../config/academyCatalog.js';
+import { openTeacherPanel } from './teacherPanelService.js';
 
 class UIService {
     constructor() {
         this.currentScene = null;
         this.isInstructionsOpen = false;
         this.isProfileOpen = false;
+        this.isTeacherGuideOpen = false;
         
         // 7 Mini-Game Instructions - Audited from Code
         this.instructions = {
@@ -311,12 +313,28 @@ class UIService {
             btnHowTo.onclick = () => this.showInstructions();
         }
 
+        const teacherPanelBtn = document.getElementById('btn-teacher-panel');
+        if (teacherPanelBtn) teacherPanelBtn.onclick = () => openTeacherPanel();
+
         const instModal = document.getElementById('instruction-modal');
         document.querySelectorAll('#instruction-modal .close-modal, #instruction-modal .close-btn-footer').forEach(btn => {
             btn.onclick = () => {
                 speechService.stop();
                 instModal.style.display = 'none';
                 this.isInstructionsOpen = false;
+                this.toggleGamePause(false);
+            };
+        });
+
+        const teacherGuideModal = document.getElementById('teacher-guide-modal');
+        const teacherGuideBtn = document.getElementById('btn-teacher-guide');
+        if (teacherGuideBtn && teacherGuideModal) {
+            teacherGuideBtn.onclick = () => this.showTeacherGuide();
+        }
+        document.querySelectorAll('.close-teacher-guide').forEach(btn => {
+            btn.onclick = () => {
+                teacherGuideModal.style.display = 'none';
+                this.isTeacherGuideOpen = false;
                 this.toggleGamePause(false);
             };
         });
@@ -345,6 +363,14 @@ class UIService {
                 this.switchProfileTab(target);
             };
         });
+
+        const leaderboardOptIn = document.getElementById('leaderboard-opt-in');
+        if (leaderboardOptIn) {
+            leaderboardOptIn.onchange = (event) => {
+                updateLeaderboardPreference(event.target.checked);
+                this.renderLeaderboard();
+            };
+        }
 
         // Custom Badge Creation Form
         const toggleBadgeBtn = document.getElementById('btn-toggle-badge-form');
@@ -576,6 +602,8 @@ class UIService {
         this.switchProfileTab('report');
         this.renderReportCard(profile);
         this.renderBadgesPanel(profile);
+        const leaderboardOptIn = document.getElementById('leaderboard-opt-in');
+        if (leaderboardOptIn) leaderboardOptIn.checked = profile?.leaderboardVisible === true;
 
         modal.style.display = 'flex';
         this.isProfileOpen = true;
@@ -583,6 +611,16 @@ class UIService {
 
         const lbBox = document.getElementById('leaderboard-list-box');
         if (lbBox) {
+            if (profile?.leaderboardVisible !== true) {
+                lbBox.innerHTML = `
+                    <div class="leaderboard-self-view">
+                        <div class="leaderboard-self-title">🌱 KENDİ İLERLEMEN</div>
+                        <div class="leaderboard-self-score">${profile?.xp || 0} XP</div>
+                        <p>Bu görünüm yalnızca senin ilerlemeni gösterir. Kod adın ve puanın genel listede paylaşılmaz.</p>
+                    </div>
+                `;
+                return;
+            }
             const leaders = await getLeaderboard();
             if (leaders && leaders.length > 0) {
                 lbBox.innerHTML = leaders.map((l, i) => `
@@ -594,6 +632,35 @@ class UIService {
             } else {
                 lbBox.innerHTML = '<div style="text-align: center; color: #888; padding: 15px;">Lider tablosu henüz oluşmadı.</div>';
             }
+        }
+    }
+
+    async renderLeaderboard() {
+        const lbBox = document.getElementById('leaderboard-list-box');
+        if (!lbBox) return;
+
+        const profile = getLocalProfile();
+        if (profile?.leaderboardVisible !== true) {
+            lbBox.innerHTML = `
+                <div class="leaderboard-self-view">
+                    <div class="leaderboard-self-title">🌱 KENDİ İLERLEMEN</div>
+                    <div class="leaderboard-self-score">${profile?.xp || 0} XP</div>
+                    <p>Bu görünüm yalnızca senin ilerlemeni gösterir. Kod adın ve puanın genel listede paylaşılmaz.</p>
+                </div>
+            `;
+            return;
+        }
+
+        const leaders = await getLeaderboard();
+        if (leaders && leaders.length > 0) {
+            lbBox.innerHTML = leaders.map((l, i) => `
+                <div style="display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid rgba(0,242,255,0.1); ${i<3 ? 'color: #f3ff00; font-weight: bold;' : ''}">
+                    <span>${i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : (i + 1) + '. '}${l.codename}</span>
+                    <span>${l.xp || 0} XP</span>
+                </div>
+            `).join('');
+        } else {
+            lbBox.innerHTML = '<div style="text-align: center; color: #888; padding: 15px;">Liderlik tablosu henüz oluşmadı.</div>';
         }
     }
 
@@ -616,6 +683,14 @@ class UIService {
             this.isInstructionsOpen = true;
             this.toggleGamePause(true);
         }
+    }
+
+    showTeacherGuide() {
+        const modal = document.getElementById('teacher-guide-modal');
+        if (!modal) return;
+        modal.style.display = 'flex';
+        this.isTeacherGuideOpen = true;
+        this.toggleGamePause(true);
     }
 
     toggleGamePause(pause) {

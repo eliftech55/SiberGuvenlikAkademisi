@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { createProfile, checkCodenameUnique, loginWithCodename, getLocalProfile, getAllLocalAccounts } from '../services/authService';
+import { createProfile, checkCodenameUnique, loginWithCodename, loginWithCodenameAndPassword, getLocalProfile, getAllLocalAccounts } from '../services/authService';
 import { audioService } from '../services/audioService';
+import { openTeacherPanel } from '../services/teacherPanelService';
 
 export class CharacterCreationScene extends Phaser.Scene {
     constructor() {
@@ -113,7 +114,12 @@ export class CharacterCreationScene extends Phaser.Scene {
                     </div>
                 </div>
 
+                <div style="margin: 15px 0;">
+                    <label for="student-password" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">ÖĞRENCİ PAROLASI (öğretmen hesabı için):</label>
+                    <input type="password" id="student-password" class="cyber-input" style="width: 100%; padding: 10px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px;" placeholder="Parolanız varsa girin">
+                </div>
                 <button id="btn-save" class="cyber-button" style="width: 100%; padding: 14px; background: #f3ff00; color: #001a33; border: none; font-weight: bold; font-size: 18px; border-radius: 10px; cursor: pointer; margin-top: 10px;">GÖREVİ BAŞLAT</button>
+                <button id="btn-teacher-access" type="button" class="header-button" style="width: 100%; margin-top: 10px;">👩‍🏫 ÖĞRETMEN PANELİ</button>
                 <div id="status-msg" style="margin-top: 10px; text-align: center; font-size: 13px; color: #f3ff00;"></div>
             </div>
         `;
@@ -160,7 +166,19 @@ export class CharacterCreationScene extends Phaser.Scene {
             const msg = document.getElementById('status-msg');
             msg.innerText = 'Kontrol ediliyor...';
             
-            const profile = await loginWithCodename(name);
+            const password = document.getElementById('student-password')?.value || '';
+            let profile = null;
+            try {
+                profile = password
+                    ? await loginWithCodenameAndPassword(name, password)
+                    : await loginWithCodename(name);
+            } catch (error) {
+                msg.style.color = '#ff6666';
+                msg.innerText = error.code === 'auth/invalid-credential'
+                    ? 'Kod adı veya parola hatalı.'
+                    : 'Öğrenci hesabı açılamadı.';
+                return;
+            }
             if (profile) {
                 msg.style.color = '#00ff00';
                 msg.innerText = 'Hesap yüklendi! Kampüse geçiliyor...';
@@ -173,6 +191,8 @@ export class CharacterCreationScene extends Phaser.Scene {
                 msg.innerText = 'Hesap bulunamadı. Yeni karakter oluşturabilirsiniz.';
             }
         };
+
+        document.getElementById('btn-teacher-access').onclick = () => openTeacherPanel();
 
         // Create New Profile
         document.getElementById('btn-save').onclick = async () => {

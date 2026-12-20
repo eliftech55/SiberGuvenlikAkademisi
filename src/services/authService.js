@@ -1,11 +1,14 @@
-import { db } from './firebase.js';
+import { db, auth } from './firebase.js';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { studentAuthEmail } from './teacherService.js';
 import { 
     doc, 
     getDoc, 
     getDocs, 
     setDoc, 
     updateDoc, 
-    collection, 
+    collection,
+    where,
     query, 
     orderBy, 
     limit, 
@@ -35,6 +38,7 @@ export const getLocalProfile = () => {
             profile.bestGameScores = profile.bestGameScores || {};
             profile.playCounts = profile.playCounts || {};
             profile.customBadges = profile.customBadges || [];
+            profile.leaderboardVisible = profile.leaderboardVisible === true;
             profile.xp = profile.xp || 0;
             profile.level = profile.level || 1;
             profile.metaData = profile.metaData || { color: 'blue', type: 'standard' };
@@ -108,6 +112,7 @@ export const createProfile = async (codename, avatarType = 'fish', metaData = {}
         bestGameScores: {},
         playCounts: {},
         customBadges: [],
+        leaderboardVisible: false,
         onboardingCompleted: false,
         created_at: new Date().toISOString()
     };
@@ -273,6 +278,16 @@ export const loginWithCodename = async (codename) => {
     return null;
 };
 
+export const loginWithCodenameAndPassword = async (codename, password) => {
+    const cleanName = codename.trim();
+    const credential = await signInWithEmailAndPassword(auth, studentAuthEmail(cleanName), password);
+    const snap = await withTimeout(getDoc(doc(db, 'profiles', cleanName.toLowerCase())), 2500);
+    if (!snap.exists()) throw new Error('PROFILE_NOT_FOUND');
+    const profile = { ...snap.data(), authUid: credential.user.uid };
+    saveLocalProfile(profile);
+    return profile;
+};
+
 // Default Academy Champions for leaderboard
 const DEFAULT_ACADEMY_LEADERS = [
     { codename: 'DenizMuhafızı', xp: 1450, level: 5 },
@@ -287,7 +302,12 @@ const DEFAULT_ACADEMY_LEADERS = [
 export const getLeaderboard = async () => {
     // 1. Query Firestore for top 10 profiles by XP
     try {
-        const q = query(collection(db, 'profiles'), orderBy('xp', 'desc'), limit(10));
+        const q = query(
+            collection(db, 'profiles'),
+            where('leaderboardVisible', '==', true),
+            orderBy('xp', 'desc'),
+            limit(10)
+        );
         const snap = await withTimeout(getDocs(q), 1800);
         if (!snap.empty) {
             const remoteLeaders = snap.docs.map(d => d.data());
@@ -335,6 +355,23 @@ export const updateMetaData = (metaData) => {
             metaData: profile.metaData
         }).catch(console.warn);
     } catch (e) {}
+};
+
+export const updateLeaderboardPreference = (visible) => {
+    const profile = getLocalProfile();
+    if (!profile) return;
+
+    profile.leaderboardVisible = visible === true;
+    saveLocalProfile(profile);
+
+    try {
+        const docId = profile.codename.toLowerCase();
+        updateDoc(doc(db, 'profiles', docId), {
+            leaderboardVisible: profile.leaderboardVisible
+        }).catch(console.warn);
+    } catch (e) {
+        console.warn('[Firestore] Liderlik görünürlüğü kaydedilemedi:', e?.message);
+    }
 };
 
 /**

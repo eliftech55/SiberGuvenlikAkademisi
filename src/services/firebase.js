@@ -1,4 +1,5 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
 import { 
     initializeFirestore, 
     persistentLocalCache, 
@@ -6,7 +7,7 @@ import {
     getFirestore
 } from 'firebase/firestore';
 
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: "AIzaSyCqsZL3oo1X8hpI2Nvx_Xh24Yv36T7mjOI",
   authDomain: "cyberacademyquest.firebaseapp.com",
   projectId: "cyberacademyquest",
@@ -35,4 +36,5 @@ try {
 }
 
 export const db = dbInstance;
+export const auth = getAuth(app);
 export default app;
