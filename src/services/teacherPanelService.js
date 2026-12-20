@@ -1,6 +1,7 @@
 import {
     addExistingStudentForTeacher,
     createStudentForTeacher,
+    getAdminTeachers,
     getLocalTeacher,
     getTeacherStudents,
     migrateStudentPasswords,
@@ -40,6 +41,11 @@ const renderTeacherPanel = async () => {
                 <button id="teacher-migrate-students" class="header-button">ESKİ ÖĞRENCİLERİ 123456 YAP</button>
             </div>
             <div class="teacher-panel-grid">
+                ${teacher?.role === 'admin' ? `
+                <section class="teacher-panel-section teacher-students-section">
+                    <h3>Yönetici görünümü: öğretmenler</h3>
+                    <div id="admin-teachers-list" class="teacher-students-list">Yükleniyor...</div>
+                </section>` : ''}
                 <form id="teacher-create-student-form" class="teacher-panel-section">
                     <h3>Yeni öğrenci ekle</h3>
                     <p>Kod adı ve geçici öğrenci parolası oluşturun. Parola güvenli biçimde Firebase Authentication’da tutulur.</p>
@@ -124,6 +130,7 @@ const renderTeacherPanel = async () => {
     };
 
     await loadStudents();
+    if (teacher?.role === 'admin') await loadTeachers();
 };
 
 const loadStudents = async () => {
@@ -143,6 +150,23 @@ const loadStudents = async () => {
     }
 };
 
+const loadTeachers = async () => {
+    const list = document.getElementById('admin-teachers-list');
+    if (!list) return;
+    try {
+        const result = await getAdminTeachers();
+        const teachers = result.data?.teachers || [];
+        list.innerHTML = teachers.length ? teachers.map(teacher => `
+            <div class="teacher-student-card">
+                <div><strong>${teacher.displayName || 'Öğretmen'}</strong><small>${teacher.email}</small></div>
+                <b>${teacher.role === 'admin' ? 'YÖNETİCİ' : 'ÖĞRETMEN'}</b>
+            </div>
+        `).join('') : '<p class="teacher-empty-state">Henüz öğretmen kaydı yok.</p>';
+    } catch (error) {
+        list.innerHTML = '<p class="teacher-empty-state">Öğretmen listesi yüklenemedi.</p>';
+    }
+};
+
 const renderAuth = () => {
     const root = document.getElementById(panelId);
     if (!root) return;
@@ -154,6 +178,7 @@ const renderAuth = () => {
             <form id="teacher-auth-form" class="teacher-auth-form">
                 <label>Ad soyad<input id="teacher-name" class="cyber-input" autocomplete="name" /></label>
                 <label>E-posta<input id="teacher-email" class="cyber-input" type="email" autocomplete="email" required /></label>
+                <small class="teacher-email-note">Şifre yenileme bağlantısı yalnızca kayıt olurken kullandığınız e-posta adresine gönderilir.</small>
                 <label>Parola<input id="teacher-password" class="cyber-input" type="password" minlength="6" autocomplete="current-password" required /></label>
                 <button class="cyber-button" id="teacher-auth-submit" type="submit">ÖĞRETMEN GİRİŞİ</button>
                 <button class="teacher-link-button" id="teacher-forgot-password" type="button">Şifremi unuttum</button>
@@ -195,6 +220,7 @@ const renderAuth = () => {
                 EMAIL_NOT_VERIFIED: 'E-posta adresinizi doğrulayın. Yeni doğrulama bağlantısı gönderildi.',
                 TEACHER_ROLE_REQUIRED: 'Bu hesap öğretmen hesabı olarak tanımlı değil.',
                 'auth/invalid-credential': 'E-posta veya parola hatalı. Kayıt olurken kullandığınız bilgileri birebir kontrol edin.',
+                'auth/email-already-in-use': 'Bu e-posta zaten kayıtlı. Giriş yapın veya Şifremi unuttum bağlantısını kullanın.',
                 'auth/operation-not-allowed': 'Firebase Authentication’da E-posta/Parola sağlayıcısı etkin değil.',
                 'auth/too-many-requests': 'Çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar deneyin.'
             };
@@ -206,7 +232,14 @@ const renderAuth = () => {
         const email = document.getElementById('teacher-email').value;
         if (!email) return showMessage('Önce e-posta adresinizi yazın.', 'error');
         try { await requestTeacherPasswordReset(email); showMessage('Şifre yenileme bağlantısı e-posta adresinize gönderildi.', 'success'); }
-        catch (error) { showMessage(error.message || 'Şifre yenileme e-postası gönderilemedi.', 'error'); }
+        catch (error) {
+            const messages = {
+                'auth/user-not-found': 'Bu e-posta ile kayıtlı öğretmen hesabı bulunamadı.',
+                'auth/invalid-email': 'Geçerli bir e-posta adresi yazın.',
+                'auth/too-many-requests': 'Çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar deneyin.'
+            };
+            showMessage(messages[error.code] || error.message || 'Şifre yenileme e-postası gönderilemedi.', 'error');
+        }
     };
 };
 

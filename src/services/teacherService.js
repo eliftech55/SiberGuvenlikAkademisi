@@ -13,6 +13,8 @@ import { doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where, serv
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
 const TEACHER_KEY = 'cyber_academy_teacher';
+export const ADMIN_EMAIL = 'elifgencosmanoglu@gmail.com';
+export const TEACHER_EMAIL = 'elifgencosmanoglu@hotmail.com';
 const functions = getFunctions();
 const studentRegistrationApp = getApps().find(app => app.name === 'student-registration')
     || initializeApp(firebaseConfig, 'student-registration');
@@ -35,11 +37,13 @@ const saveLocalTeacher = (teacher) => {
 export const teacherRegister = async (email, password, displayName = '') => {
     const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
     await sendEmailVerification(credential.user);
+    const normalizedEmail = email.trim().toLowerCase();
+    const role = normalizedEmail === ADMIN_EMAIL ? 'admin' : 'teacher';
     await setDoc(doc(db, 'teachers', credential.user.uid), {
         uid: credential.user.uid,
         email: credential.user.email,
         displayName: displayName.trim() || 'Öğretmen',
-        role: 'teacher',
+        role,
         emailVerified: false,
         createdAt: serverTimestamp()
     });
@@ -47,20 +51,36 @@ export const teacherRegister = async (email, password, displayName = '') => {
 };
 
 export const teacherLogin = async (email, password) => {
-    const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+    const normalizedEmail = email.trim().toLowerCase();
+    const credential = await signInWithEmailAndPassword(auth, normalizedEmail, password);
     if (!credential.user.emailVerified) {
         await sendEmailVerification(credential.user).catch(() => {});
         await signOut(auth);
         throw new Error('EMAIL_NOT_VERIFIED');
     }
 
-    const teacherSnap = await getDoc(doc(db, 'teachers', credential.user.uid));
-    if (!teacherSnap.exists() || teacherSnap.data().role !== 'teacher') {
+    const teacherRef = doc(db, 'teachers', credential.user.uid);
+    const teacherSnap = await getDoc(teacherRef);
+    const expectedRole = normalizedEmail === ADMIN_EMAIL ? 'admin' : normalizedEmail === TEACHER_EMAIL ? 'teacher' : null;
+    const existingRole = teacherSnap.exists() ? teacherSnap.data().role : null;
+    if (!expectedRole && (!teacherSnap.exists() || !['teacher', 'admin'].includes(existingRole))) {
         await signOut(auth);
         throw new Error('TEACHER_ROLE_REQUIRED');
     }
 
-    const teacher = { uid: credential.user.uid, ...teacherSnap.data(), emailVerified: true };
+    const role = expectedRole || existingRole;
+    if (!teacherSnap.exists() || existingRole !== role) {
+        await setDoc(teacherRef, {
+            uid: credential.user.uid,
+            email: normalizedEmail,
+            displayName: teacherSnap.data()?.displayName || 'Öğretmen',
+            role,
+            emailVerified: true,
+            createdAt: teacherSnap.data()?.createdAt || serverTimestamp()
+        }, { merge: true });
+    }
+
+    const teacher = { uid: credential.user.uid, ...(teacherSnap.exists() ? teacherSnap.data() : {}), email: normalizedEmail, role, emailVerified: true };
     saveLocalTeacher(teacher);
     return teacher;
 };
@@ -90,8 +110,17 @@ export const resetStudentPassword = (codename, password) =>
 export const getTeacherStudents = async () => {
     const teacher = getLocalTeacher();
     if (!teacher?.uid) throw new Error('TEACHER_LOGIN_REQUIRED');
-    const snap = await getDocs(query(collection(db, 'profiles'), where('teacherIds', 'array-contains', teacher.uid)));
+    const snap = teacher.role === 'admin'
+        ? await getDocs(collection(db, 'profiles'))
+        : await getDocs(query(collection(db, 'profiles'), where('teacherIds', 'array-contains', teacher.uid)));
     return { data: { students: snap.docs.map(student => ({ id: student.id, ...student.data() })) } };
+};
+
+export const getAdminTeachers = async () => {
+    const teacher = getLocalTeacher();
+    if (teacher?.role !== 'admin') throw new Error('ADMIN_REQUIRED');
+    const snap = await getDocs(collection(db, 'teachers'));
+    return { data: { teachers: snap.docs.map(item => ({ id: item.id, ...item.data() })) } };
 };
 
 export const migrateStudentPasswords = async () => {
