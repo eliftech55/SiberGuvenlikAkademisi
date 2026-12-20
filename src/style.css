@@ -541,6 +541,7 @@ body {
 .teacher-auth-tabs button.active { background: rgba(0,242,255,.2); color: #f3ff00; border-color: var(--cyber-blue); }
 .teacher-auth-form, .teacher-panel-section { display: flex; flex-direction: column; gap: 10px; }
 .teacher-auth-form label, .teacher-panel-section label { display: flex; flex-direction: column; gap: 5px; color: #d7f9ff; font-size: 12px; font-weight: 700; }
+.teacher-email-note { color: #94a3b8; font-size: 11px; line-height: 1.35; margin-top: -4px; }
 .teacher-link-button { background: none; border: 0; color: var(--cyber-blue); cursor: pointer; text-decoration: underline; padding: 6px; }
 .teacher-panel-message { min-height: 20px; margin: 8px 0; font-size: 13px; line-height: 1.4; }
 .teacher-panel-message.success { color: #63f89d; }

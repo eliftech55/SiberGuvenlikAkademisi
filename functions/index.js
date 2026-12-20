@@ -13,7 +13,7 @@ const requireTeacher = async (request) => {
     const uid = request.auth?.uid;
     if (!uid) throw new HttpsError('unauthenticated', 'Öğretmen girişi gerekli.');
     const teacher = await db.doc(`teachers/${uid}`).get();
-    if (!teacher.exists || teacher.data().role !== 'teacher') {
+    if (!teacher.exists || !['teacher', 'admin'].includes(teacher.data().role)) {
         throw new HttpsError('permission-denied', 'Bu işlem yalnızca öğretmenler içindir.');
     }
     return uid;

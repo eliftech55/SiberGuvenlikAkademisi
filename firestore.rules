@@ -8,23 +8,29 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/teachers/$(request.auth.uid))
         && get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.role == 'teacher';
     }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/teachers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.role == 'admin';
+    }
 
     match /teachers/{teacherId} {
       allow create: if signedIn()
         && request.auth.uid == teacherId
-        && request.resource.data.role == 'teacher'
+        && request.resource.data.role in ['teacher', 'admin']
         && request.resource.data.email == request.auth.token.email;
-      allow read, update: if signedIn() && request.auth.uid == teacherId;
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == teacherId);
+      allow update: if signedIn() && request.auth.uid == teacherId;
       allow delete: if false;
     }
 
     match /profiles/{codename} {
-      allow read: if isTeacher()
+      allow read: if isAdmin() || isTeacher()
         || (signedIn() && (resource.data.authUid == request.auth.uid || resource.data.leaderboardVisible == true));
       allow create: if (signedIn()
         && request.resource.data.authUid == request.auth.uid
         && request.resource.data.role == 'student')
-        || (isTeacher()
+        || ((isTeacher() || isAdmin())
           && request.resource.data.role == 'student'
           && request.auth.uid in request.resource.data.teacherIds);
       allow update: if signedIn()
