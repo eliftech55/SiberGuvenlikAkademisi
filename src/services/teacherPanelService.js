@@ -173,7 +173,13 @@ const renderAuth = () => {
                 await renderTeacherPanel();
             }
         } catch (error) {
-            const messages = { EMAIL_NOT_VERIFIED: 'E-posta adresinizi doğrulayın. Yeni doğrulama bağlantısı gönderildi.', TEACHER_ROLE_REQUIRED: 'Bu hesap öğretmen hesabı olarak tanımlı değil.' };
+            const messages = {
+                EMAIL_NOT_VERIFIED: 'E-posta adresinizi doğrulayın. Yeni doğrulama bağlantısı gönderildi.',
+                TEACHER_ROLE_REQUIRED: 'Bu hesap öğretmen hesabı olarak tanımlı değil.',
+                'auth/invalid-credential': 'E-posta veya parola hatalı. Kayıt olurken kullandığınız bilgileri birebir kontrol edin.',
+                'auth/operation-not-allowed': 'Firebase Authentication’da E-posta/Parola sağlayıcısı etkin değil.',
+                'auth/too-many-requests': 'Çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar deneyin.'
+            };
             showMessage(messages[error.message] || error.message || 'İşlem tamamlanamadı.', 'error');
         }
     };
