@@ -15,6 +15,7 @@ import { SocialEng } from './scenes/minigames/SocialEng';
 import { MalwareFirewall } from './scenes/minigames/MalwareFirewall';
 import { CyberBullying } from './scenes/minigames/CyberBullying';
 import { LicenseTypes } from './scenes/minigames/LicenseTypes';
+import { AIAwareness } from './scenes/minigames/AIAwareness';
 
 const config = {
     type: Phaser.AUTO,
@@ -51,6 +52,7 @@ const config = {
         MalwareFirewall,
         CyberBullying,
         LicenseTypes,
+        AIAwareness,
         GraduationScene
     ]
 };

@@ -93,4 +93,40 @@ export class LicenseTypes extends QuizMapScene {
         this.add.text(width - 75, 157, 'PUSULA', { fontSize: '10px', fill: '#fff1c7', fontStyle: 'bold' }).setOrigin(0.5).setDepth(6);
     }
 
+    drawQuestionIllustration(panel, question, theme) {
+        const art = this.add.container(-418, -18);
+        const parchment = this.add.graphics();
+        parchment.fillStyle(0xffd98a, 0.96);
+        parchment.fillRoundedRect(-91, -151, 182, 290, 16);
+        parchment.lineStyle(3, 0x9b6b39, 1);
+        parchment.strokeRoundedRect(-91, -151, 182, 290, 16);
+        art.add(parchment);
+
+        const chest = this.add.image(0, -60, 'chest_closed').setScale(0.22);
+        art.add(chest);
+        art.add(this.add.text(0, -8, 'LİSANS ETİKETİNİ\nOKU!', {
+            fontSize: '17px', fill: '#55351f', fontStyle: 'bold', align: 'center', lineSpacing: 3
+        }).setOrigin(0.5));
+
+        const labels = [
+            { text: 'CC', x: -52, color: 0xffffff },
+            { text: 'BY', x: -17, color: 0x8de0a9 },
+            { text: 'SA', x: 18, color: 0x8ec9ff },
+            { text: 'NC', x: 53, color: 0xffbc70 }
+        ];
+        labels.forEach((label) => {
+            const circle = this.add.circle(label.x, 42, 15, label.color).setStrokeStyle(2, 0x17304d);
+            const text = this.add.text(label.x, 42, label.text, { fontSize: '9px', fill: '#17304d', fontStyle: 'bold' }).setOrigin(0.5);
+            art.add([circle, text]);
+        });
+        art.add(this.add.text(0, 82, 'İzin • Atıf • Paylaşım\nkoşullarını kontrol et', {
+            fontSize: '11px', fill: '#55351f', align: 'center', fontStyle: 'bold', lineSpacing: 3
+        }).setOrigin(0.5));
+        art.add(this.add.text(0, 163, question.title, {
+            fontSize: '12px', fill: '#fff1c7', fontStyle: 'bold', align: 'center',
+            wordWrap: { width: 190 }
+        }).setOrigin(0.5));
+        panel.add(art);
+    }
+
 }

@@ -213,6 +213,7 @@ export class MiniGameScene extends Phaser.Scene {
                 'social_engineer': 'Sosyal Dedektif',
                 'cyber_bullying_guardian': 'Mercan Resifi Koruyucusu',
                 'license_navigator': 'Lisans Kaptanı',
+                'ai_awareness_guardian': 'Yapay Zekâ Kaptanı',
                 'firewall_guardian': 'Güvenlik Duvarı Koruyucusu'
             };
             const displayBadge = badgeNames[badgeId] || badgeId.toUpperCase();

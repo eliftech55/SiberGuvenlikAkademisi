@@ -24,19 +24,23 @@ export class QuizMapScene extends MiniGameScene {
         this.createBaseUI(this.mapConfig.title);
         this.createSceneAtmosphere(width, height);
 
-        this.add.text(width / 2, 82, this.mapConfig.title, {
-            fontSize: '26px', fill: '#f3ff00', fontStyle: 'bold',
+        const safeTop = 102;
+        const titleSize = width < 1050 ? 22 : 26;
+        this.add.text(width / 2, safeTop, this.mapConfig.title, {
+            fontSize: `${titleSize}px`, fill: '#f3ff00', fontStyle: 'bold',
             stroke: '#00111f', strokeThickness: 6
         }).setOrigin(0.5).setDepth(110);
 
-        this.createJourneyMap(width);
-        this.questionPanel = this.add.container(width / 2, height / 2 + 42).setDepth(120);
+        this.createJourneyMap(width, safeTop);
+        this.questionPanel = this.add.container(width / 2, height / 2 + 60).setDepth(120);
         this.renderQuestion();
         this.showGuideMessage(this.mapConfig.intro, { duration: 9000 });
         if (this.guideFish) this.guideFish.setDepth(1000);
     }
 
     createSceneAtmosphere() {}
+
+    drawQuestionIllustration() {}
 
     getTheme() {
         return this.mapConfig.theme || {
@@ -50,12 +54,12 @@ export class QuizMapScene extends MiniGameScene {
         };
     }
 
-    createJourneyMap(width) {
+    createJourneyMap(width, safeTop = 102) {
         const theme = this.getTheme();
         const startX = 175;
         const tileWidth = 130;
         const gap = 18;
-        const rows = [112, 151];
+        const rows = [safeTop + 28, safeTop + 67];
         const path = this.add.graphics().setDepth(104);
         path.lineStyle(4, theme.line, 0.95);
         path.beginPath();
@@ -86,13 +90,13 @@ export class QuizMapScene extends MiniGameScene {
             this.mapNodes.push(node);
         }
 
-        this.homeMarker = this.add.container(1100, 132).setDepth(107);
+        this.homeMarker = this.add.container(1100, safeTop + 48).setDepth(107);
         const home = this.add.circle(0, 0, 27, theme.secondary).setStrokeStyle(3, theme.primary);
         const homeIcon = this.add.text(0, -2, this.mapConfig.homeIcon || '⌂', { fontSize: '28px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
         this.homeMarker.add([home, homeIcon]);
-        this.add.text(1100, 169, 'GÜVENLİ EV', { fontSize: '11px', fill: theme.text, fontStyle: 'bold' }).setOrigin(0.5).setDepth(108);
+        this.add.text(1100, safeTop + 85, 'GÜVENLİ EV', { fontSize: '11px', fill: theme.text, fontStyle: 'bold' }).setOrigin(0.5).setDepth(108);
 
-        this.mapLabel = this.add.text(width / 2, 184, '', {
+        this.mapLabel = this.add.text(width / 2, safeTop + 100, '', {
             fontSize: '15px', fill: theme.text, fontStyle: 'bold'
         }).setOrigin(0.5).setDepth(110);
         this.updateMap();
@@ -133,43 +137,50 @@ export class QuizMapScene extends MiniGameScene {
         panel.lineStyle(2, theme.primary, 0.85);
         panel.strokeRoundedRect(-555, -232, 1110, 425, 22);
 
-        const chapter = this.add.text(-515, -216, this.mapConfig.chapterLabel || 'GÜVENLİ KARAR', {
+        const illustrationPanel = this.add.graphics();
+        illustrationPanel.fillStyle(0x071a31, 0.9);
+        illustrationPanel.fillRoundedRect(-535, -207, 235, 375, 18);
+        illustrationPanel.lineStyle(2, theme.primary, 0.55);
+        illustrationPanel.strokeRoundedRect(-535, -207, 235, 375, 18);
+        this.questionPanel.add(illustrationPanel);
+        this.drawQuestionIllustration(this.questionPanel, question, theme);
+
+        const chapter = this.add.text(-275, -216, this.mapConfig.chapterLabel || 'GÜVENLİ KARAR', {
             fontSize: '11px', fill: theme.text, fontStyle: 'bold',
             backgroundColor: 'rgba(0,0,0,0.25)', padding: { x: 8, y: 5 }
         }).setOrigin(0, 0.5);
         this.questionPanel.add(chapter);
 
-        const title = this.add.text(0, -205, `${this.questionIndex + 1}. ${question.title}`, {
-            fontSize: '22px', fill: theme.primary === 0xffd166 ? '#ffe08a' : '#ff9fcf', fontStyle: 'bold', align: 'center',
-            wordWrap: { width: 1020 }
+        const title = this.add.text(90, -178, `${this.questionIndex + 1}. ${question.title}`, {
+            fontSize: '23px', fill: theme.primary === 0xffd166 ? '#ffe08a' : '#ff9fcf', fontStyle: 'bold', align: 'left',
+            wordWrap: { width: 700 }
         }).setOrigin(0.5);
-        const situation = this.add.text(0, -145, question.situation, {
-            fontSize: '17px', fill: '#ffffff', align: 'center', lineSpacing: 5,
-            wordWrap: { width: 1000 }
+        const situation = this.add.text(90, -112, question.situation, {
+            fontSize: '16px', fill: '#ffffff', align: 'left', lineSpacing: 4,
+            wordWrap: { width: 700 }
         }).setOrigin(0.5);
         this.questionPanel.add([panel, title, situation]);
 
-        const optionWidth = 330;
+        const optionWidth = 690;
         question.options.forEach((option, index) => {
-            const x = (index - 1) * 365;
-            const optionContainer = this.add.container(x, 35);
+            const optionContainer = this.add.container(80, -38 + index * 63);
             const bg = this.add.graphics();
             bg.fillStyle(theme.tile, 1);
-            bg.fillRoundedRect(-optionWidth / 2, -55, optionWidth, 125, 14);
+            bg.fillRoundedRect(-optionWidth / 2, -27, optionWidth, 54, 12);
             bg.lineStyle(2, theme.primary, 0.8);
-            bg.strokeRoundedRect(-optionWidth / 2, -55, optionWidth, 125, 14);
-            const icon = this.add.text(0, -37, theme.choiceIcons?.[index] || String.fromCharCode(65 + index), {
-                fontSize: '20px', fill: '#ffffff', fontStyle: 'bold'
+            bg.strokeRoundedRect(-optionWidth / 2, -27, optionWidth, 54, 12);
+            const icon = this.add.text(-optionWidth / 2 + 42, 0, theme.choiceIcons?.[index] || String.fromCharCode(65 + index), {
+                fontSize: '21px', fill: '#ffffff', fontStyle: 'bold'
             }).setOrigin(0.5);
-            const letter = this.add.text(-optionWidth / 2 + 18, -38, `${String.fromCharCode(65 + index)})`, {
+            const letter = this.add.text(-optionWidth / 2 + 18, 0, `${String.fromCharCode(65 + index)}`, {
                 fontSize: '18px', fill: theme.primary === 0xffd166 ? '#ffe08a' : '#ff9fcf', fontStyle: 'bold'
-            });
-            const text = this.add.text(0, 5, option.text, {
-                fontSize: '15px', fill: '#ffffff', align: 'center',
-                wordWrap: { width: optionWidth - 35 }, lineSpacing: 3
             }).setOrigin(0.5);
+            const text = this.add.text(-optionWidth / 2 + 78, 0, option.text, {
+                fontSize: '15px', fill: '#ffffff', align: 'left',
+                wordWrap: { width: optionWidth - 105 }, lineSpacing: 2
+            }).setOrigin(0, 0.5);
             optionContainer.add([bg, icon, letter, text]);
-            optionContainer.setSize(optionWidth, 125);
+            optionContainer.setSize(optionWidth, 54);
             optionContainer.setInteractive({ useHandCursor: true });
             optionContainer.on('pointerover', () => this.paintOptionBackground(bg, theme.primary, theme));
             optionContainer.on('pointerout', () => this.paintOptionBackground(bg, theme.tile, theme));
@@ -187,9 +198,9 @@ export class QuizMapScene extends MiniGameScene {
     paintOptionBackground(graphics, color, theme) {
         graphics.clear();
         graphics.fillStyle(color, 1);
-        graphics.fillRoundedRect(-165, -55, 330, 125, 14);
+        graphics.fillRoundedRect(-345, -27, 690, 54, 12);
         graphics.lineStyle(2, theme.primary, 0.8);
-        graphics.strokeRoundedRect(-165, -55, 330, 125, 14);
+        graphics.strokeRoundedRect(-345, -27, 690, 54, 12);
     }
 
     chooseOption(option, selected) {

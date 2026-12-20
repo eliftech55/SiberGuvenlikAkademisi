@@ -7,5 +7,6 @@
     {"id": "social_engineer", "name": "Sosyal Dedektif", "desc": "Sosyal mühendislik ve dijital manipülasyon girişimlerini tespit etme becerisi."},
     {"id": "firewall_guardian", "name": "Güvenlik Duvarı Koruyucusu", "desc": "Zararlı dosya uzantılarını tanıyıp sistemi koruma becerisi."},
     {"id": "cyber_bullying_guardian", "name": "Mercan Resifi Koruyucusu", "desc": "Siber zorbalığı fark eder, kanıt toplar, engeller ve güvendiği yetişkinlerden destek ister."},
-    {"id": "license_navigator", "name": "Lisans Kaptanı", "desc": "CC, MIT, GPL ve ticari lisansların temel koşullarını okuyup uygun kullanım kararı verir."}
+    {"id": "license_navigator", "name": "Lisans Kaptanı", "desc": "CC, MIT, GPL ve ticari lisansların temel koşullarını okuyup uygun kullanım kararı verir."},
+    {"id": "ai_awareness_guardian", "name": "Yapay Zekâ Kaptanı", "desc": "Yapay zekâ içeriklerini sorgulayan, doğrulayan, kişisel verileri koruyan ve şeffaf kullanan kaptan."}
 ]

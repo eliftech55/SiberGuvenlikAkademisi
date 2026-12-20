@@ -99,6 +99,42 @@ class UIService {
                         <li><b>Hedef:</b> Tüm alanları tamamlayarak siber koruyucu rozeti kazan.</li>
                     </ul>
                 `
+            },
+            'CyberBullying': {
+                title: 'Mercan Resifi: Siber Zorbalık',
+                body: `
+                    <p>Mercan Resifi’nde arkadaşlarına destek ol ve Siber Balık’ın güvenli evine giden haritayı tamamla.</p>
+                    <ul>
+                        <li><b>Oku:</b> Her hikâyedeki zorbalık durumunu dikkatlice incele.</li>
+                        <li><b>Seç:</b> Üç seçenekten destek olma, kanıt toplama, engelleme veya bildirme adımlarını içeren güvenli cevabı seç.</li>
+                        <li><b>Harita:</b> Her doğru cevap bir mercan haritası parçasını tamamlar; yanlış cevapta açıklamayı okuyup tekrar denersin.</li>
+                        <li><b>Hedef:</b> 10 parçayı tamamlayarak güvenli eve ulaş.</li>
+                    </ul>
+                `
+            },
+            'LicenseTypes': {
+                title: 'Hazine Adası: Lisans Türleri',
+                body: `
+                    <p>Hazine Adası’ndaki sandıkları açmadan önce üzerlerindeki lisans etiketlerini oku.</p>
+                    <ul>
+                        <li><b>Etiketi incele:</b> ©, CC BY, NC, SA, ND, CC0, MIT ve GPL gibi lisans işaretlerinin koşullarını düşün.</li>
+                        <li><b>Karar ver:</b> İzin, atıf, ticari kullanım, değişiklik ve paylaşım şartlarına uygun seçeneği işaretle.</li>
+                        <li><b>Harita:</b> Her doğru lisans kararı bir hazine haritası parçasını tamamlar; yanlış seçim neden uygun olmadığını açıklar.</li>
+                        <li><b>Hedef:</b> 10 parçayı tamamlayıp lisans kaptanı olarak güvenli eve ulaş.</li>
+                    </ul>
+                `
+            },
+            'AIAwareness': {
+                title: 'Yansıma Körfezi: Yapay Zekâ Farkındalığı',
+                body: `
+                    <p>Yansıma Körfezi’nde gerçek ile yapay zekâ üretimi içerik birbirine benzeyebilir. Her kararı sorgulayarak ver.</p>
+                    <ul>
+                        <li><b>Şüphe et:</b> Görsel, video, ses, kaynak veya duyuru gerçek görünüyor diye hemen inanma.</li>
+                        <li><b>Doğrula:</b> Kaynağı kontrol et, başka güvenilir kanallardan karşılaştır ve gerekirse farklı bir yoldan kişiyi ara.</li>
+                        <li><b>Güvenli davran:</b> Kişisel bilgi veya doğrulama kodu paylaşma; yapay zekâ kullandığını şeffafça belirt.</li>
+                        <li><b>Harita:</b> Her doğru karar bir yansıma körfezi parçasını tamamlar. 10 parçayı bitirince güvenli eve ulaşırsın.</li>
+                    </ul>
+                `
             }
         };
     }

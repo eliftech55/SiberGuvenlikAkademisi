@@ -98,6 +98,39 @@ export class CyberBullying extends QuizMapScene {
         });
     }
 
+    drawQuestionIllustration(panel, question, theme) {
+        const art = this.add.container(-418, -18);
+        const coral = this.add.graphics();
+        coral.fillStyle(0x163456, 0.7);
+        coral.fillEllipse(0, 125, 200, 70);
+        this.drawCoral(coral, -60, 150, 0xff5f8f, 0.72);
+        this.drawCoral(coral, 55, 154, 0xffa24c, 0.58);
+        this.drawCoral(coral, 90, 154, 0x9b6cff, 0.42);
+        art.add(coral);
+
+        const fish = this.add.text(-3, 36, '🐟', { fontSize: '54px' }).setOrigin(0.5);
+        const friend = this.add.text(-75, 88, '⭐', { fontSize: '32px' }).setOrigin(0.5);
+        const support = this.add.text(72, 88, '🤝', { fontSize: '30px' }).setOrigin(0.5);
+        art.add([fish, friend, support]);
+
+        const bubble = this.add.graphics();
+        bubble.fillStyle(0xffffff, 0.96);
+        bubble.fillRoundedRect(-90, -92, 180, 70, 16);
+        bubble.fillTriangle(-5, -22, 12, -22, 8, -5);
+        bubble.lineStyle(2, theme.primary, 1);
+        bubble.strokeRoundedRect(-90, -92, 180, 70, 16);
+        art.add(bubble);
+        art.add(this.add.text(0, -58, 'DESTEK OL\n• Kanıt al\n• Bildir\n• Yalnız kalma', {
+            fontSize: '12px', fill: '#17304d', fontStyle: 'bold', align: 'center', lineSpacing: 2
+        }).setOrigin(0.5));
+
+        art.add(this.add.text(0, 163, question.title, {
+            fontSize: '12px', fill: '#dff7ff', fontStyle: 'bold', align: 'center',
+            wordWrap: { width: 190 }
+        }).setOrigin(0.5));
+        panel.add(art);
+    }
+
     drawCoral(graphics, x, y, color, scale) {
         graphics.lineStyle(8 * scale, color, 0.95);
         graphics.beginPath();

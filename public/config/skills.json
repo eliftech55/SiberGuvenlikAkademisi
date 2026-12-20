@@ -8,6 +8,7 @@
         {"id": "social", "name": "Sosyal Mühendislik", "scene": "SocialEng", "x": 500, "y": 500},
         {"id": "malware", "name": "Zararlı Yazılım Temizliği", "scene": "MalwareFirewall", "x": 700, "y": 500},
         {"id": "cyber-bullying", "name": "Mercan Resifi: Siber Zorbalık", "scene": "CyberBullying", "x": 900, "y": 500},
-        {"id": "licenses", "name": "Hazine Adası: Lisans Türleri", "scene": "LicenseTypes", "x": 1080, "y": 500}
+        {"id": "licenses", "name": "Hazine Adası: Lisans Türleri", "scene": "LicenseTypes", "x": 1080, "y": 500},
+        {"id": "ai-awareness", "name": "Yansıma Körfezi: Yapay Zekâ Farkındalığı", "scene": "AIAwareness", "x": 1140, "y": 350}
     ]
 }

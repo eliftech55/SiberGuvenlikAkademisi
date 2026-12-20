@@ -97,6 +97,17 @@ export const ACADEMY_GAMES = [
         maxScore: 1000,
         learningOutcome: 'CC, MIT, GPL ve ticari lisansların temel koşullarını okuyup uygun kullanım kararı verir.',
         badgeSkill: 'Dijital eser ve kod lisanslarını okuyup izin, atıf ve paylaşım koşullarını uygulama becerisini kazandığın için bu rozeti aldın.'
+    },
+    {
+        id: 'ai-awareness',
+        scene: 'AIAwareness',
+        name: 'Yansıma Körfezi: Yapay Zekâ Farkındalığı',
+        badgeId: 'ai_awareness_guardian',
+        badgeName: 'Yapay Zekâ Kaptanı',
+        badgeIcon: '🔮',
+        maxScore: 1000,
+        learningOutcome: 'Yapay zekâ ile üretilen içerikleri sorgular; kaynakları doğrular, kişisel verileri korur ve şeffaf kullanım ilkelerini uygular.',
+        badgeSkill: 'Yapay zekâ içeriklerini sorgulama, doğrulama ve güvenli kullanma becerisini kazandığın için bu rozeti aldın.'
     }
 ];
 
