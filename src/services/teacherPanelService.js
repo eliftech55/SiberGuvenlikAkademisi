@@ -23,6 +23,20 @@ const showMessage = (message, type = 'info') => {
 
 const closePanel = () => document.getElementById(panelId)?.remove();
 
+const startTeacherAcademy = () => {
+    document.querySelectorAll(`#${panelId}, .teacher-panel-overlay`).forEach(element => {
+        element.innerHTML = '';
+        element.remove();
+    });
+    enterTeacherTestMode();
+    if (window.phaserGame?.scene) {
+        window.phaserGame.scene.start('HubScene');
+    } else {
+        const activeScenes = window.phaserGame?.scene.getScenes(true) || [];
+        activeScenes[0]?.scene.start('HubScene');
+    }
+};
+
 const renderTeacherPanel = async () => {
     const root = document.getElementById(panelId);
     if (!root) return;
@@ -71,10 +85,7 @@ const renderTeacherPanel = async () => {
     document.getElementById('teacher-panel-close').onclick = closePanel;
     document.getElementById('teacher-panel-guide').onclick = () => document.getElementById('btn-teacher-guide')?.click();
     document.getElementById('teacher-enter-academy').onclick = () => {
-        enterTeacherTestMode();
-        closePanel();
-        const activeScenes = window.phaserGame?.scene.getScenes(true) || [];
-        activeScenes[0]?.scene.start('HubScene');
+        startTeacherAcademy();
     };
     document.getElementById('teacher-panel-logout').onclick = async () => {
         exitTeacherTestMode();
@@ -225,10 +236,7 @@ const renderAuth = () => {
             } else {
                 await teacherLogin(email, password);
                 window.dispatchEvent(new CustomEvent('teacher-auth-changed'));
-                enterTeacherTestMode();
-                closePanel();
-                const activeScenes = window.phaserGame?.scene.getScenes(true) || [];
-                activeScenes[0]?.scene.start('HubScene');
+                startTeacherAcademy();
             }
         } catch (error) {
             const messages = {
