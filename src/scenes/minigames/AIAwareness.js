@@ -20,8 +20,8 @@ export class AIAwareness extends QuizMapScene {
             intro: 'Yansıma Körfezi’nde her şey olduğundan farklı görünebilir. Siber Balık’ın güvenli evine ulaşması için yapay zekâ içeriklerini sorgula, doğrula ve bilinçli kararlar ver.',
             questions: [
                 { title: 'Okul bahçesine yüzen dev balina', situation: 'Resif Haber Panosu’nda “Mavi Balina okul bahçesine yüzdü!” başlıklı etkileyici bir fotoğraf dolaşıyor. Işık ve yüzgeçler biraz tuhaf.', options: [
+                    { text: 'Kaynağa bakar ve başka güvenilir yayınlarda var mı diye kontrol ederim. Ters görsel arama ile ilk nereden yayıldığını öğrenmeye çalışırım.', correct: true },
                     { text: 'Hemen paylaşırım, çok güzel.', feedback: 'Doğrulamadan paylaşmak yanlış bilgiyi yayabilir.' },
-                    { text: 'Kaynağa bakar, başka güvenilir yayınlarda var mı ve ters görsel arama ile ilk nerede yayıldığını kontrol ederim.', correct: true },
                     { text: 'Gerçekçi göründüğü için doğrudur.', feedback: 'Yapay zekâ görselleri çok gerçekçi olabilir; tuhaflık tek başına kesin kanıt değildir.' }
                 ] },
                 { title: 'Arkadaşının yüzü, başka bir video', situation: 'Yengeç Kıskaç, Deniz Atı Ela’nın yüzünü yapay zekâ ile komik bir dans videosuna yerleştirip resife gönderdi.', options: [
