@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { createProfile, checkCodenameUnique, loginWithCodename, loginWithCodenameAndPassword, getLocalProfile, getAllLocalAccounts } from '../services/authService';
+import { createProfile, checkCodenameUnique, loginWithCodenameAndPassword, getLocalProfile } from '../services/authService';
 import { audioService } from '../services/audioService';
 import { openTeacherPanel } from '../services/teacherPanelService';
 
@@ -69,75 +69,24 @@ export class CharacterCreationScene extends Phaser.Scene {
 
     setupUI() {
         const overlay = document.getElementById('ui-overlay');
-        const localAccounts = getAllLocalAccounts();
-
-        const accountsHtml = localAccounts.length > 0 ? `
-            <div style="margin-top: 10px; padding: 10px; background: rgba(0, 242, 255, 0.05); border-radius: 8px; border: 1px dashed rgba(0, 242, 255, 0.3);">
-                <div style="font-size: 11px; color: #00f2ff; margin-bottom: 5px;">KAYITLI HESAPLAR:</div>
-                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                    ${localAccounts.map(a => `
-                        <button class="saved-acc-btn" data-name="${a.codename}" style="background: rgba(0,0,0,0.5); border: 1px solid #f3ff00; color: #f3ff00; padding: 3px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">
-                            ${a.codename} (${a.xp || 0} XP)
-                        </button>
-                    `).join('')}
-                </div>
-            </div>
-        ` : '';
-
         overlay.innerHTML = `
-            <div class="hud-panel" style="position: absolute; top: 50%; left: 10%; transform: translateY(-50%); width: 390px; padding: 35px; background: rgba(0, 15, 30, 0.95); border: 3px solid #00f2ff; border-radius: 20px; color: white; box-shadow: 0 0 30px rgba(0, 242, 255, 0.3);">
-                <h1 style="margin-top: 0; color: #f3ff00; text-transform: uppercase; letter-spacing: 3px; border-bottom: 2px solid #00f2ff; padding-bottom: 15px; font-size: 26px;">KARAKTER OLUŞTUR</h1>
+            <div class="hud-panel" style="position: absolute; top: calc(50% + 42px); left: 10%; transform: translateY(-50%); width: 390px; max-height: calc(100vh - 100px); overflow-y: auto; padding: 35px; background: rgba(0, 15, 30, 0.95); border: 3px solid #00f2ff; border-radius: 20px; color: white; box-shadow: 0 0 30px rgba(0, 242, 255, 0.3);">
+                <h1 style="margin-top: 0; color: #f3ff00; text-transform: uppercase; letter-spacing: 3px; border-bottom: 2px solid #00f2ff; padding-bottom: 15px; font-size: 26px;">ÖĞRENCİ GİRİŞİ</h1>
                 
                 <div style="margin: 15px 0;">
                     <label for="char-name" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">KOD ADI:</label>
                     <input type="text" id="char-name" class="cyber-input" style="width: 100%; padding: 12px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px; font-size: 18px;" placeholder="Adınızı yazın..." maxlength="15">
-                    <button id="btn-check" style="margin-top: 8px; padding: 6px 12px; background: none; border: 1px solid #00f2ff; color: #00f2ff; cursor: pointer; font-size: 12px; border-radius: 4px;">MEVCUT HESABI YÜKLE</button>
-                    ${accountsHtml}
-                </div>
-
-                <div id="customization-area">
-                    <div style="margin: 15px 0;">
-                        <label style="display: block; margin-bottom: 10px; font-weight: bold; color: #00f2ff;">RENK SEÇİMİ:</label>
-                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                            ${['blue', 'green', 'orange', 'red', 'pink', 'brown', 'grey'].map(c => 
-                                `<div class="color-btn" data-color="${c}" style="width: 35px; height: 35px; border-radius: 50%; background: ${c}; cursor: pointer; border: 3px solid transparent; transition: all 0.2s;"></div>`
-                            ).join('')}
-                        </div>
-                    </div>
-
-                    <div style="margin: 15px 0;">
-                        <label for="char-type" style="display: block; margin-bottom: 10px; font-weight: bold; color: #00f2ff;">BALIK TÜRÜ:</label>
-                        <select id="char-type" class="cyber-input" style="width: 100%; padding: 10px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px; cursor: pointer;">
-                            <option value="standard">Standart</option>
-                            <option value="skeleton">İskelet</option>
-                        </select>
-                    </div>
                 </div>
 
                 <div style="margin: 15px 0;">
                     <label for="student-password" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">ŞİFRE:</label>
                     <input type="password" id="student-password" class="cyber-input" style="width: 100%; padding: 10px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px;" placeholder="Parolanız varsa girin">
                 </div>
-                <button id="btn-save" class="cyber-button" style="width: 100%; padding: 14px; background: #f3ff00; color: #001a33; border: none; font-weight: bold; font-size: 18px; border-radius: 10px; cursor: pointer; margin-top: 10px;">GÖREVİ BAŞLAT</button>
+                <button id="btn-save" class="cyber-button" style="width: 100%; padding: 14px; background: #f3ff00; color: #001a33; border: none; font-weight: bold; font-size: 18px; border-radius: 10px; cursor: pointer; margin-top: 10px;">GİRİŞ YAP / BAŞLAT</button>
                 <button id="btn-teacher-access" type="button" class="header-button" style="width: 100%; margin-top: 10px;">👩‍🏫 ÖĞRETMEN PANELİ</button>
                 <div id="status-msg" style="margin-top: 10px; text-align: center; font-size: 13px; color: #f3ff00;"></div>
             </div>
         `;
-
-        this.updateColorSelection();
-
-        document.querySelectorAll('.color-btn').forEach(btn => {
-            btn.onclick = () => {
-                this.selectedColor = btn.dataset.color;
-                this.updateColorSelection();
-                this.updatePreview();
-            };
-        });
-
-        document.getElementById('char-type').onchange = (e) => {
-            this.selectedType = e.target.value;
-            this.updatePreview();
-        };
 
         const charNameInput = document.getElementById('char-name');
         if (charNameInput) {
@@ -147,82 +96,49 @@ export class CharacterCreationScene extends Phaser.Scene {
             charNameInput.addEventListener('keypress', stopProp);
         }
 
-        // Click on a saved account tag
-        document.querySelectorAll('.saved-acc-btn').forEach(btn => {
-            btn.onclick = () => {
-                const nameInput = document.getElementById('char-name');
-                if (nameInput) {
-                    nameInput.value = btn.dataset.name;
-                    document.getElementById('btn-check').click();
-                }
-            };
-        });
-
-        // Existing Account Login
-        document.getElementById('btn-check').onclick = async () => {
-            const name = document.getElementById('char-name').value.trim();
-            if (!name) { alert('Lütfen kod adınızı girin!'); return; }
-            
-            const msg = document.getElementById('status-msg');
-            msg.innerText = 'Kontrol ediliyor...';
-            const password = document.getElementById('student-password')?.value || '';
-            if (password.length < 6) {
-                msg.style.color = '#ff6666';
-                msg.innerText = 'Öğrenci girişi için en az 6 karakterli parolanızı girin.';
-                return;
-            }
-            
-            let profile = null;
-            try {
-                profile = password
-                    ? await loginWithCodenameAndPassword(name, password)
-                    : await loginWithCodename(name);
-            } catch (error) {
-                msg.style.color = '#ff6666';
-                msg.innerText = error.code === 'auth/invalid-credential'
-                    ? 'Kod adı veya parola hatalı.'
-                    : 'Öğrenci hesabı açılamadı.';
-                return;
-            }
-            if (profile) {
-                msg.style.color = '#00ff00';
-                msg.innerText = 'Hesap yüklendi! Kampüse geçiliyor...';
-                this.time.delayedCall(800, () => {
-                    overlay.innerHTML = '';
-                    this.scene.start('HubScene');
-                });
-            } else {
-                msg.style.color = '#ff6666';
-                msg.innerText = 'Hesap bulunamadı. Yeni karakter oluşturabilirsiniz.';
-            }
-        };
-
         document.getElementById('btn-teacher-access').onclick = () => openTeacherPanel();
 
-        // Create New Profile
         document.getElementById('btn-save').onclick = async () => {
             const name = document.getElementById('char-name').value.trim();
-            if (!name) { alert('Lütfen bir kod adı giriniz!'); return; }
-            
-            const isUnique = await checkCodenameUnique(name);
-            if (!isUnique) {
-                alert('Bu kod adı zaten alınmış! Lütfen başka bir ad seçin veya mevcut hesabı yükleyin.');
-                return;
-            }
-
-            const profileData = { color: this.selectedColor, type: this.selectedType };
-            overlay.innerHTML = '<div class="hud-panel" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #f3ff00; font-size: 22px; font-weight: bold;">AKADEMİYE GİRİLİYOR...</div>';
-            
             const password = document.getElementById('student-password')?.value || '';
+            const msg = document.getElementById('status-msg');
+            if (!name) {
+                msg.innerText = 'Lütfen kod adınızı girin.';
+                msg.style.color = '#ff6666';
+                return;
+            }
             if (password.length < 6) {
-                alert('Öğrenci parolası en az 6 karakter olmalıdır.');
+                msg.innerText = 'Şifre en az 6 karakter olmalıdır.';
+                msg.style.color = '#ff6666';
                 return;
             }
 
-            const profile = await createProfile(name, 'fish', profileData, password);
-            if (profile) {
-                overlay.innerHTML = '';
-                this.scene.start('HubScene');
+            msg.innerText = 'Hesap kontrol ediliyor...';
+            msg.style.color = '#f3ff00';
+
+            try {
+                const isUnique = await checkCodenameUnique(name);
+                let profile;
+                if (isUnique) {
+                    const profileData = { color: 'blue', type: 'standard' };
+                    profile = await createProfile(name, 'fish', profileData, password);
+                } else {
+                    profile = await loginWithCodenameAndPassword(name, password);
+                }
+
+                if (profile) {
+                    msg.innerText = 'Giriş başarılı! Kampüse geçiliyor...';
+                    msg.style.color = '#00ff00';
+                    this.time.delayedCall(500, () => {
+                        overlay.innerHTML = '';
+                        this.scene.start('HubScene');
+                    });
+                }
+            } catch (error) {
+                msg.innerText = error.code === 'auth/invalid-credential'
+                    ? 'Kod adı veya şifre hatalı.'
+                    : 'Hesap açılamadı. Lütfen tekrar deneyin.';
+                msg.style.color = '#ff6666';
             }
         };
     }
