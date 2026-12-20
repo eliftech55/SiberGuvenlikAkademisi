@@ -13,6 +13,8 @@ import { PhishingPuzzle } from './scenes/minigames/PhishingPuzzle';
 import { TreasurePassword } from './scenes/minigames/TreasurePassword';
 import { SocialEng } from './scenes/minigames/SocialEng';
 import { MalwareFirewall } from './scenes/minigames/MalwareFirewall';
+import { CyberBullying } from './scenes/minigames/CyberBullying';
+import { LicenseTypes } from './scenes/minigames/LicenseTypes';
 
 const config = {
     type: Phaser.AUTO,
@@ -47,20 +49,25 @@ const config = {
         TreasurePassword,
         SocialEng,
         MalwareFirewall,
+        CyberBullying,
+        LicenseTypes,
         GraduationScene
     ]
 };
 
 import { uiService } from './services/uiService';
 import { audioService } from './services/audioService';
+import { speechService } from './services/speechService';
 
 const game = new Phaser.Game(config);
 window.phaserGame = game;
 window.audioService = audioService;
+window.speechService = speechService;
 
-// Initialize Background Audio & Global UI
+// Initialize Background Audio, Global UI & Speech Accessibility
 audioService.init();
 uiService.init();
+speechService.init();
 
 // Global sound reference for UI slider
 game.events.on('ready', () => {

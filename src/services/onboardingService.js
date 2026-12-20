@@ -1,4 +1,5 @@
 import { getLocalProfile, markOnboardingCompleted, shouldShowOnboarding } from './authService.js';
+import { speechService } from './speechService.js';
 
 class OnboardingService {
     constructor() {
@@ -110,8 +111,11 @@ class OnboardingService {
                 <div class="onboarding-speech-bubble container">
                     <div class="onboarding-header">
                         <span class="onboarding-badge" id="onboarding-badge">🤖 SİBERBALIK</span>
-                        <div class="onboarding-step-counter" id="onboarding-step-counter">1 / 7</div>
-                        <button id="btn-onboarding-close-x" class="onboarding-close-x" title="Kapat">&times;</button>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <button type="button" id="btn-onboarding-tts" class="tts-ear-btn tts-light" data-tts="" title="Metni sesli dinle" aria-label="Metni sesli dinle">👂</button>
+                            <div class="onboarding-step-counter" id="onboarding-step-counter">1 / 7</div>
+                            <button id="btn-onboarding-close-x" class="onboarding-close-x" title="Kapat">&times;</button>
+                        </div>
                     </div>
 
                     <div class="onboarding-text" id="onboarding-text"></div>
@@ -178,6 +182,11 @@ class OnboardingService {
         if (textEl) textEl.innerHTML = step.text;
         if (hintEl) hintEl.innerText = step.hint;
         if (counterEl) counterEl.innerText = `${this.currentStepIndex + 1} / ${this.steps.length}`;
+        const ttsBtn = this.overlayElement.querySelector('#btn-onboarding-tts');
+        if (ttsBtn) {
+            const plainText = textEl ? (textEl.innerText || step.text) : step.text;
+            ttsBtn.setAttribute('data-tts', `${plainText}. ${step.hint}`);
+        }
 
         if (btnPrev) {
             btnPrev.style.visibility = this.currentStepIndex === 0 ? 'hidden' : 'visible';
@@ -224,6 +233,7 @@ class OnboardingService {
     }
 
     nextStep() {
+        speechService.stop();
         if (this.currentStepIndex < this.steps.length - 1) {
             this.currentStepIndex++;
             this.playSound('sfx_click');
@@ -234,6 +244,7 @@ class OnboardingService {
     }
 
     prevStep() {
+        speechService.stop();
         if (this.currentStepIndex > 0) {
             this.currentStepIndex--;
             this.playSound('sfx_click');
@@ -242,6 +253,7 @@ class OnboardingService {
     }
 
     goToStep(index) {
+        speechService.stop();
         if (index >= 0 && index < this.steps.length) {
             this.currentStepIndex = index;
             this.playSound('sfx_click');
@@ -250,6 +262,7 @@ class OnboardingService {
     }
 
     close() {
+        speechService.stop();
         this.isActive = false;
         window.isOnboardingActive = false;
         document.body.classList.remove('onboarding-active');

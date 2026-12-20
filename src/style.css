@@ -715,6 +715,73 @@ body {
     }
 }
 
+/* Text-to-Speech Ear Accessibility Button */
+.tts-ear-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    border-radius: 50%;
+    border: 1.5px solid #00f2ff;
+    background: rgba(0, 242, 255, 0.14);
+    color: #ffffff;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    pointer-events: auto !important;
+    transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.tts-ear-btn:hover {
+    transform: scale(1.12);
+    background: rgba(0, 242, 255, 0.32);
+    box-shadow: 0 0 12px rgba(0, 242, 255, 0.6);
+}
+
+.tts-ear-btn.speaking {
+    background: #f3ff00;
+    border-color: #f3ff00;
+    color: #000000;
+    box-shadow: 0 0 16px rgba(243, 255, 0, 0.85);
+    animation: ttsPulse 1s ease-in-out infinite;
+}
+
+.tts-ear-btn.tts-light {
+    background: #e0f2fe;
+    border-color: #0284c7;
+    color: #0369a1;
+}
+
+.tts-ear-btn.tts-light:hover {
+    background: #bae6fd;
+}
+
+.tts-ear-btn.tts-light.speaking {
+    background: #facc15;
+    border-color: #ca8a04;
+    color: #000000;
+}
+
+.tts-bubble-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    text-align: left;
+}
+
+@keyframes ttsPulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.14);
+    }
+}
+
 .profile-grid-layout {
     display: grid;
     grid-template-columns: 1fr 1fr;

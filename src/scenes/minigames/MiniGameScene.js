@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { getLocalProfile, awardBadge, completeGame } from '../../services/authService';
 import { uiService } from '../../services/uiService';
 import { audioService } from '../../services/audioService';
+import { earButtonHTML } from '../../services/speechService';
 
 export class MiniGameScene extends Phaser.Scene {
     constructor(key) {
@@ -118,30 +119,48 @@ export class MiniGameScene extends Phaser.Scene {
         const bubbleClass = options.isWarning ? 'container arrow-down warning-bubble' : 'container arrow-down';
 
         this.activeBubble = this.add.dom(bx, by).createFromHTML(`
-            <div class="${bubbleClass}" style="--arrow-left: calc(50% + ${arrowOffset}px - 11px);">${text}</div>
+            <div class="${bubbleClass}" style="--arrow-left: calc(50% + ${arrowOffset}px - 11px);">
+                <div class="tts-bubble-row">
+                    <span>${text}</span>
+                    ${earButtonHTML(text, { extraClass: 'tts-light', title: 'Konuşmayı dinle' })}
+                </div>
+            </div>
         `);
         this.activeBubble.setOrigin(0.5, 1);
         this.activeBubble.setDepth(200);
 
-        const duration = options.duration ?? 6000;
-        this.bubbleTimer = this.time.delayedCall(duration, () => {
-            this.bubbleTimer = null;
-            if (this.activeBubble) {
-                const bubbleToFade = this.activeBubble;
-                this.bubbleTween = this.tweens.add({
-                    targets: bubbleToFade,
-                    alpha: 0,
-                    duration: 500,
-                    onComplete: () => {
-                        this.bubbleTween = null;
-                        if (this.activeBubble === bubbleToFade) {
-                            this.activeBubble.destroy();
-                            this.activeBubble = null;
-                        }
-                    }
-                });
+        const scheduleFade = (delayMs) => {
+            if (this.bubbleTimer) {
+                this.bubbleTimer.remove(false);
+                this.bubbleTimer = null;
             }
-        });
+            this.bubbleTimer = this.time.delayedCall(delayMs, () => {
+                this.bubbleTimer = null;
+                if (this.activeBubble) {
+                    const bubbleToFade = this.activeBubble;
+                    this.bubbleTween = this.tweens.add({
+                        targets: bubbleToFade,
+                        alpha: 0,
+                        duration: 500,
+                        onComplete: () => {
+                            this.bubbleTween = null;
+                            if (this.activeBubble === bubbleToFade) {
+                                this.activeBubble.destroy();
+                                this.activeBubble = null;
+                            }
+                        }
+                    });
+                }
+            });
+        };
+
+        const earBtn = this.activeBubble.node?.querySelector('.tts-ear-btn');
+        if (earBtn) {
+            earBtn.addEventListener('click', () => scheduleFade(15000));
+        }
+
+        const duration = options.duration ?? 6000;
+        scheduleFade(duration);
     }
 
     update() {
@@ -192,6 +211,8 @@ export class MiniGameScene extends Phaser.Scene {
                 'phishing_hunter': 'Oltalama Avcısı',
                 'password_warden': 'Şifre Muhafızı',
                 'social_engineer': 'Sosyal Dedektif',
+                'cyber_bullying_guardian': 'Mercan Resifi Koruyucusu',
+                'license_navigator': 'Lisans Kaptanı',
                 'firewall_guardian': 'Güvenlik Duvarı Koruyucusu'
             };
             const displayBadge = badgeNames[badgeId] || badgeId.toUpperCase();

@@ -1,4 +1,5 @@
 import { MiniGameScene } from './MiniGameScene';
+import { speechService, earButtonHTML } from '../../services/speechService';
 
 const TURKISH_CHAR_REGEX = /[çğıİöşüÇĞÖŞÜ]/;
 const NON_ASCII_OR_SPACE_REGEX = /\s|[^\x00-\x7F]/;
@@ -128,7 +129,10 @@ export class EmailSimulator extends MiniGameScene {
         overlay.innerHTML = `
             <div style="position: absolute; top: 50%; left: calc(50% + 120px); transform: translate(-50%, -50%); width: 400px; padding: 35px; background: rgba(0, 15, 30, 0.95); border: 3px solid #00f2ff; border-radius: 20px; color: white; text-align: center; box-shadow: 0 0 35px rgba(0, 242, 255, 0.25);">
                 <h2 style="color: #f3ff00; margin-bottom: 10px;">E-POSTA OLUŞTUR</h2>
-                <p style="font-size: 14px; margin-bottom: 20px; color: #ccc;">Akademi sistemine giriş için kurumsal bir e-posta adresi belirle.</p>
+                <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 20px;">
+                    <p style="font-size: 14px; margin: 0; color: #ccc;">Akademi sistemine giriş için kurumsal bir e-posta adresi belirle.</p>
+                    ${earButtonHTML('E-posta oluştur. Akademi sistemine giriş için kurumsal bir e-posta adresi belirle. Türkçe karakter kullanma.', { title: 'Açıklamayı sesli dinle' })}
+                </div>
                 <input type="text" id="email-input" placeholder="ornek@akademi.edu.tr" style="width: 100%; padding: 12px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px; font-size: 16px; margin-bottom: 20px;">
                 <button id="btn-create-email" class="cyber-button" style="width: 100%; padding: 14px; background: #00f2ff; color: #000; font-weight: bold; border: none; border-radius: 10px; cursor: pointer;">HESABI OLUŞTUR</button>
                 <div id="email-error" style="color: #ff4444; margin-top: 10px; font-size: 12px;"></div>
@@ -239,7 +243,10 @@ export class EmailSimulator extends MiniGameScene {
                 <div style="width: 94%; max-width: 470px; background: #001a33; border: 3px solid #f3ff00; border-radius: 15px; overflow: hidden; box-shadow: 0 0 40px rgba(243, 255, 0, 0.3);">
                     <div style="background: rgba(243, 255, 0, 0.1); padding: 10px 18px; border-bottom: 1px solid #f3ff00; display: flex; justify-content: space-between; align-items: center;">
                         <span style="color: #f3ff00; font-weight: bold; font-size: 14px;">E-POSTA AYRINTISI</span>
-                        <button id="close-detail" style="background: none; border: none; color: #ff4444; font-size: 22px; cursor: pointer; line-height: 1;">✕</button>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            ${earButtonHTML(`Gönderen: ${email.sender}. Konu: ${email.subject}. Mesaj: ${email.body}`, { title: 'E-postayı sesli dinle' })}
+                            <button id="close-detail" style="background: none; border: none; color: #ff4444; font-size: 22px; cursor: pointer; line-height: 1;">✕</button>
+                        </div>
                     </div>
                     <div style="padding: 18px;">
                         <div style="margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; font-size: 13px;">
@@ -264,6 +271,7 @@ export class EmailSimulator extends MiniGameScene {
         const closeBtn = document.getElementById('close-detail');
         if (closeBtn) {
             closeBtn.onclick = () => {
+                speechService.stop();
                 const det = document.getElementById('email-detail-overlay');
                 if (det) det.remove();
             };
@@ -277,6 +285,7 @@ export class EmailSimulator extends MiniGameScene {
     }
 
     handleChoice(choiceIsSafe, email, index) {
+        speechService.stop();
         const isCorrect = (choiceIsSafe === email.isSafe);
         if (isCorrect) {
             this.updateScore(100);
@@ -333,6 +342,7 @@ export class EmailSimulator extends MiniGameScene {
     }
 
     shutdown() {
+        speechService.stop();
         const overlay = document.getElementById('ui-overlay');
         if (overlay) {
             overlay.innerHTML = '';

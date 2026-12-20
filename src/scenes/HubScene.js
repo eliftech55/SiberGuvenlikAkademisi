@@ -3,6 +3,7 @@ import { getLocalProfile } from '../services/authService';
 import { uiService } from '../services/uiService';
 import { audioService } from '../services/audioService';
 import { onboardingService } from '../services/onboardingService';
+import { speechService, earButtonHTML } from '../services/speechService';
 
 export class HubScene extends Phaser.Scene {
     constructor() {
@@ -51,6 +52,7 @@ export class HubScene extends Phaser.Scene {
             const sceneKey = bait.getData('scene');
             if (sceneKey) {
                 this.isLaunchingScene = true;
+                speechService.stop();
                 this.scene.start(sceneKey);
             }
         });
@@ -100,26 +102,44 @@ export class HubScene extends Phaser.Scene {
         const bubbleX = this.player ? this.player.x : 640;
         const bubbleY = this.player ? this.player.y - 85 : 150;
 
+        if (this.game?.domContainer) {
+            this.game.domContainer.style.zIndex = '25';
+        }
+
         this.activeBubble = this.add.dom(bubbleX, bubbleY).createFromHTML(`
-            <div class="container arrow-down" style="--arrow-left: calc(50% - 11px);">${text}</div>
+            <div class="container arrow-down" style="--arrow-left: calc(50% - 11px);">
+                <div class="tts-bubble-row">
+                    <span>${text}</span>
+                    ${earButtonHTML(text, { extraClass: 'tts-light', title: 'Konuşmayı dinle' })}
+                </div>
+            </div>
         `);
         this.activeBubble.setDepth(200);
 
-        this.time.delayedCall(8000, () => {
-            if (this.activeBubble) {
-                this.tweens.add({
-                    targets: this.activeBubble,
-                    alpha: 0,
-                    duration: 500,
-                    onComplete: () => {
-                        if (this.activeBubble) {
-                            this.activeBubble.destroy();
-                            this.activeBubble = null;
+        if (this.bubbleTimer) this.bubbleTimer.remove(false);
+        const scheduleHide = (delayMs = 8000) => {
+            if (this.bubbleTimer) this.bubbleTimer.remove(false);
+            this.bubbleTimer = this.time.delayedCall(delayMs, () => {
+                if (this.activeBubble) {
+                    this.tweens.add({
+                        targets: this.activeBubble,
+                        alpha: 0,
+                        duration: 500,
+                        onComplete: () => {
+                            if (this.activeBubble) {
+                                this.activeBubble.destroy();
+                                this.activeBubble = null;
+                            }
                         }
-                    }
-                });
-            }
-        });
+                    });
+                }
+            });
+        };
+        const earBtn = this.activeBubble.node?.querySelector('.tts-ear-btn');
+        if (earBtn) {
+            earBtn.addEventListener('click', () => scheduleHide(15000));
+        }
+        scheduleHide(8000);
     }
 
     createBaits(profile) {

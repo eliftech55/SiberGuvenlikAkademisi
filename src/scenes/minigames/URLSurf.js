@@ -1,4 +1,5 @@
 import { MiniGameScene } from './MiniGameScene';
+import { speechService, earButtonHTML } from '../../services/speechService';
 
 export class URLSurf extends MiniGameScene {
     constructor() {
@@ -89,17 +90,20 @@ export class URLSurf extends MiniGameScene {
             <div id="url-briefing-backdrop" style="position: absolute; inset: 0; background: rgba(0, 10, 24, 0.55); display: flex; align-items: center; justify-content: center; padding: 20px;">
                 <div id="url-briefing-card" style="position: relative; max-width: 560px; width: 100%; background: #ffffff; color: #111827; border: 3px solid #00f2ff; border-radius: 16px; padding: 22px 26px; box-shadow: 0 12px 40px rgba(0, 242, 255, 0.35); text-align: left;">
                     <button id="btn-close-briefing" aria-label="Bilgilendirmeyi Kapat" title="Kapat ve Başla" style="position: absolute; top: 12px; right: 14px; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 8px; width: 32px; height: 32px; font-size: 18px; font-weight: bold; cursor: pointer; line-height: 1;">✕</button>
-                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding-right: 36px;">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding-right: 40px;">
                         <span style="font-size: 24px;">🐠</span>
-                        <h3 style="margin: 0; color: #0369a1; font-size: 19px;">Siber Balık'tan Kısa Bilgi: URL Nedir?</h3>
+                        <h3 style="margin: 0; color: #0369a1; font-size: 19px; flex: 1;">Siber Balık'tan Kısa Bilgi: URL Nedir?</h3>
+                        ${earButtonHTML('', { targetSelector: '#url-briefing-body', title: 'Bilgilendirmeyi sesli dinle', extraClass: 'tts-light' })}
                     </div>
-                    <p style="font-size: 14px; line-height: 1.55; margin-bottom: 10px;">
-                        <b>URL</b>, internette ziyaret ettiğimiz web sitelerinin adresidir (örneğin <code>https://meb.gov.tr</code>).
-                    </p>
-                    <ul style="font-size: 14px; line-height: 1.55; padding-left: 18px; margin-bottom: 14px;">
-                        <li style="margin-bottom: 6px;"><b>Güvenilir Siteler (<code>https://</code>):</b> Güvenli ve şifreli bağlantılar <b>https</b> ile başlar ve resmi/bilinen alan adı uzantılarına sahiptir (<code>.gov.tr</code>, <code>.edu.tr</code> gibi). Oyunda <b>yeşil çerçeveli konuşma balonu</b> içinde görünürler; onlara ateş etme!</li>
-                        <li><b>Güvenilir Olmayan Siteler:</b> Adres uzantıları farklı ve şüpheli olabilir (<code>.xyz</code>, <code>.tk</code>, <code>.ru</code>, <code>.exe</code> veya kısaltılmış bağlantılar) ve adres isimleri insanları kandırmaya dönük yazılabilir (ör. <i>banka-onlayn.ru</i>). Oyunda <b>kırmızı çerçeveli konuşma balonu</b> içindedirler; onları lazerinle temizle!</li>
-                    </ul>
+                    <div id="url-briefing-body">
+                        <p style="font-size: 14px; line-height: 1.55; margin-bottom: 10px;">
+                            <b>URL</b>, internette ziyaret ettiğimiz web sitelerinin adresidir (örneğin <code>https://meb.gov.tr</code>).
+                        </p>
+                        <ul style="font-size: 14px; line-height: 1.55; padding-left: 18px; margin-bottom: 14px;">
+                            <li style="margin-bottom: 6px;"><b>Güvenilir Siteler (<code>https://</code>):</b> Güvenli ve şifreli bağlantılar <b>https</b> ile başlar ve resmi/bilinen alan adı uzantılarına sahiptir (<code>.gov.tr</code>, <code>.edu.tr</code> gibi). Oyunda <b>yeşil çerçeveli konuşma balonu</b> içinde görünürler; onlara ateş etme!</li>
+                            <li><b>Güvenilir Olmayan Siteler:</b> Adres uzantıları farklı ve şüpheli olabilir (<code>.xyz</code>, <code>.tk</code>, <code>.ru</code>, <code>.exe</code> veya kısaltılmış bağlantılar) ve adres isimleri insanları kandırmaya dönük yazılabilir (ör. <i>banka-onlayn.ru</i>). Oyunda <b>kırmızı çerçeveli konuşma balonu</b> içindedirler; onları lazerinle temizle!</li>
+                        </ul>
+                    </div>
                     <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid #e5e7eb; padding-top: 12px;">
                         <span id="briefing-countdown" style="font-size: 13px; color: #475569; font-weight: 600;">Oyun ${secondsLeft} saniye içinde başlayacak...</span>
                         <button id="btn-start-urlsurf" style="background: #0284c7; color: #ffffff; border: none; border-radius: 10px; padding: 10px 18px; font-weight: 700; font-size: 14px; cursor: pointer;">KAPAT VE OYUNA BAŞLA</button>
@@ -118,6 +122,20 @@ export class URLSurf extends MiniGameScene {
         if (closeBtn) closeBtn.onclick = finishBriefing;
         if (startBtn) startBtn.onclick = finishBriefing;
 
+        const ttsBriefingBtn = document.querySelector('#url-briefing-card .tts-ear-btn');
+        if (ttsBriefingBtn) {
+            ttsBriefingBtn.addEventListener('click', () => {
+                if (this.briefingInterval) {
+                    clearInterval(this.briefingInterval);
+                    this.briefingInterval = null;
+                }
+                const countdownEl = document.getElementById('briefing-countdown');
+                if (countdownEl) {
+                    countdownEl.innerText = 'Sesli okuma açık — hazır olduğunda oyunu başlatabilirsin.';
+                }
+            });
+        }
+
         this.briefingInterval = window.setInterval(() => {
             secondsLeft -= 1;
             const countdownEl = document.getElementById('briefing-countdown');
@@ -132,6 +150,7 @@ export class URLSurf extends MiniGameScene {
     startGameplay() {
         if (!this.isBriefing) return;
         this.isBriefing = false;
+        speechService.stop();
 
         if (this.briefingInterval) {
             clearInterval(this.briefingInterval);
@@ -355,6 +374,7 @@ export class URLSurf extends MiniGameScene {
     }
 
     shutdown() {
+        speechService.stop();
         if (this.briefingInterval) {
             clearInterval(this.briefingInterval);
             this.briefingInterval = null;

@@ -1,5 +1,6 @@
 import { MiniGameScene } from './MiniGameScene';
 import { getLocalProfile } from '../../services/authService';
+import { speechService, earButtonHTML } from '../../services/speechService';
 
 export class PrivacyConfigurator extends MiniGameScene {
     constructor() {
@@ -93,7 +94,10 @@ export class PrivacyConfigurator extends MiniGameScene {
             <!-- DOM-based Guide Fish (Always on Top) -->
             <div id="dom-guide-wrapper" style="position: absolute; bottom: 20px; left: 20px; z-index: 2000; pointer-events: none; display: flex; flex-direction: column; align-items: center;">
                 <div id="dom-guide-bubble" class="container arrow-down" style="--arrow-left: calc(50% - 11px); display: none; margin-bottom: 25px; font-size: 15px;">
-                    <span id="dom-guide-text"></span>
+                    <div class="tts-bubble-row">
+                        <span id="dom-guide-text"></span>
+                        <button type="button" id="dom-guide-tts" class="tts-ear-btn tts-light" data-tts-target="#dom-guide-text" title="Konuşmayı dinle" aria-label="Konuşmayı dinle">👂</button>
+                    </div>
                 </div>
                 <img src="${fishImg}" style="width: 80px; height: auto; filter: drop-shadow(0 0 10px ${colorMap[fishColor]});">
             </div>
@@ -136,7 +140,10 @@ export class PrivacyConfigurator extends MiniGameScene {
             <div id="post-modal" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 100; align-items: center; justify-content: center; pointer-events: all;">
                 <div style="width: 400px; background: #1a1a2e; border: 2px solid #00f2ff; border-radius: 15px; padding: 30px; text-align: center; color: white;">
                     <h3 style="color: #f3ff00; margin-bottom: 20px;">Bu Paylaşımı Yapalım mı?</h3>
-                    <p id="modal-post-text" style="font-style: italic; margin-bottom: 30px; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px;"></p>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 30px; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px;">
+                        <p id="modal-post-text" style="font-style: italic; margin: 0; flex: 1;"></p>
+                        <button type="button" id="btn-post-tts" class="tts-ear-btn" data-tts-target="#modal-post-text" title="Paylaşımı sesli dinle" aria-label="Paylaşımı sesli dinle">👂</button>
+                    </div>
                     <div style="display: flex; gap: 20px; justify-content: center;">
                         <button id="btn-share" style="padding: 12px 25px; background: #00ff00; border: none; border-radius: 8px; color: #000; font-weight: bold; cursor: pointer;">PAYLAŞ ✅</button>
                         <button id="btn-dont-share" style="padding: 12px 25px; background: #ff0000; border: none; border-radius: 8px; color: #fff; font-weight: bold; cursor: pointer;">PAYLAŞMA ❌</button>
@@ -151,8 +158,11 @@ export class PrivacyConfigurator extends MiniGameScene {
 
     getSettingsHTML() {
         return this.settings.map(s => `
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 15px; border-bottom: 1px solid rgba(0,242,255,0.1);">
-                <div style="flex: 1; font-size: 15px;">${s.id}. ${s.text}</div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px; border-bottom: 1px solid rgba(0,242,255,0.1);">
+                <div style="flex: 1; font-size: 15px; display: flex; align-items: center; gap: 8px;">
+                    <span>${s.id}. ${s.text}</span>
+                    ${earButtonHTML(`${s.id}. ${s.text}`, { title: 'Soruyu sesli dinle' })}
+                </div>
                 <div style="display: flex; gap: 10px;" id="options-${s.id}">
                     ${s.options.map(opt => `
                         <button class="privacy-opt" data-sid="${s.id}" data-val="${opt}" style="padding: 8px 15px; background: rgba(255,255,255,0.05); border: 1px solid #00f2ff; color: #00f2ff; border-radius: 5px; cursor: pointer; font-size: 12px;">${opt}</button>
@@ -175,8 +185,9 @@ export class PrivacyConfigurator extends MiniGameScene {
                     <div class="post-item" data-pid="${p.id}" style="padding: 15px; background: rgba(255,255,255,0.05); border: 1px solid rgba(0,242,255,0.3); border-radius: 10px; cursor: pointer; transition: all 0.2s;">
                         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
                             <img src="${fishImg}" style="width: 25px; height: auto;">
-                            <span style="font-weight: bold; color: #f3ff00; font-size: 13px;">@${profile.codename}</span>
+                            <span style="font-weight: bold; color: #f3ff00; font-size: 13px; flex: 1;">@${profile.codename}</span>
                             ${this.completedPosts.has(p.id) ? '<span style="color: #00ff00; font-size: 12px;">[İNCELENDİ]</span>' : ''}
+                            ${earButtonHTML(p.text, { title: 'Paylaşımı sesli dinle' })}
                         </div>
                         <p style="margin: 0; font-size: 14px;">${p.text}</p>
                     </div>
@@ -295,8 +306,13 @@ export class PrivacyConfigurator extends MiniGameScene {
     }
 
     handleWin(badgeId) {
+        speechService.stop();
         document.getElementById('ui-overlay').innerHTML = '';
         super.handleWin(badgeId);
+    }
+
+    shutdown() {
+        speechService.stop();
     }
 
     showGuideMessage(text) {

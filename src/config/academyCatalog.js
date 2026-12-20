@@ -75,6 +75,28 @@ export const ACADEMY_GAMES = [
         maxScore: 1500,
         learningOutcome: '.exe, .bat, .scr, .zip gibi riskli dosya uzantılarını güvenli dosyalardan ayırarak sistemi zararlı yazılımlardan korur.',
         badgeSkill: 'Zararlı dosya uzantılarını tanıyıp sistemi kötü amaçlı yazılımlardan koruma becerisini kazandığın için bu rozeti aldın.'
+    },
+    {
+        id: 'cyber-bullying',
+        scene: 'CyberBullying',
+        name: 'Mercan Resifi: Siber Zorbalık',
+        badgeId: 'cyber_bullying_guardian',
+        badgeName: 'Mercan Resifi Koruyucusu',
+        badgeIcon: '🪸',
+        maxScore: 1000,
+        learningOutcome: 'Siber zorbalığı tanır; destek olur, kanıt toplar, engeller ve güvendiği yetişkinlerden yardım ister.',
+        badgeSkill: 'Siber zorbalık karşısında güvenli ve destekleyici adımlar atma becerisini kazandığın için bu rozeti aldın.'
+    },
+    {
+        id: 'licenses',
+        scene: 'LicenseTypes',
+        name: 'Hazine Adası: Lisans Türleri',
+        badgeId: 'license_navigator',
+        badgeName: 'Lisans Kaptanı',
+        badgeIcon: '🧭',
+        maxScore: 1000,
+        learningOutcome: 'CC, MIT, GPL ve ticari lisansların temel koşullarını okuyup uygun kullanım kararı verir.',
+        badgeSkill: 'Dijital eser ve kod lisanslarını okuyup izin, atıf ve paylaşım koşullarını uygulama becerisini kazandığın için bu rozeti aldın.'
     }
 ];
 

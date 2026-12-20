@@ -1,5 +1,6 @@
 import { getLocalProfile, logout, getLeaderboard, updateMetaData, addCustomBadge, removeCustomBadge } from './authService.js';
 import { audioService } from './audioService.js';
+import { speechService, earButtonHTML } from './speechService.js';
 import { ACADEMY_GAMES, computeActivitySuccess } from '../config/academyCatalog.js';
 
 class UIService {
@@ -240,6 +241,7 @@ class UIService {
                 if (passModal) passModal.remove();
 
                 // 3. Resume and reset state
+                speechService.stop();
                 this.isInstructionsOpen = false;
                 this.isProfileOpen = false;
                 this.toggleGamePause(false);
@@ -276,6 +278,7 @@ class UIService {
         const instModal = document.getElementById('instruction-modal');
         document.querySelectorAll('#instruction-modal .close-modal, #instruction-modal .close-btn-footer').forEach(btn => {
             btn.onclick = () => {
+                speechService.stop();
                 instModal.style.display = 'none';
                 this.isInstructionsOpen = false;
                 this.toggleGamePause(false);
@@ -292,6 +295,7 @@ class UIService {
         const profModal = document.getElementById('profile-modal');
         document.querySelectorAll('.close-profile-modal').forEach(btn => {
             btn.onclick = () => {
+                speechService.stop();
                 profModal.style.display = 'none';
                 this.isProfileOpen = false;
                 this.toggleGamePause(false);
@@ -441,8 +445,9 @@ class UIService {
                         <span class="report-activity-title">${game.badgeIcon} ${game.name}</span>
                         <span class="report-status-pill ${stats.isCompleted ? 'done' : 'pending'}">${pctLabel}</span>
                     </div>
-                    <div class="report-outcome-text">
-                        <b style="color: #00f2ff;">Kazanım:</b> ${game.learningOutcome}
+                    <div class="report-outcome-text" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
+                        <span><b style="color: #00f2ff;">Kazanım:</b> ${game.learningOutcome}</span>
+                        ${earButtonHTML(`${game.name}. Kazanım: ${game.learningOutcome}`, { title: 'Kazanımı sesli dinle' })}
                     </div>
                     <div class="report-progress-track">
                         <div class="report-progress-fill" style="width: ${stats.isCompleted ? pct : 0}%;"></div>
@@ -476,9 +481,12 @@ class UIService {
                         </div>
                     </div>
                     <span class="badge-status-tag">${isUnlocked ? '✨ KAZANILDI' : '🔒 KİLİTLİ'}</span>
-                    <div class="badge-skill-box">
-                        <b style="color: ${isUnlocked ? '#00f2ff' : '#94a3b8'};">${isUnlocked ? 'Kazanılan Beceri:' : 'Kazanmak İçin Gereken Beceri:'}</b><br>
-                        ${game.badgeSkill}
+                    <div class="badge-skill-box" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+                        <div>
+                            <b style="color: ${isUnlocked ? '#00f2ff' : '#94a3b8'};">${isUnlocked ? 'Kazanılan Beceri:' : 'Kazanmak İçin Gereken Beceri:'}</b><br>
+                            ${game.badgeSkill}
+                        </div>
+                        ${earButtonHTML(`${game.badgeName}. ${game.badgeSkill}`, { title: 'Rozet açıklamasını dinle' })}
                     </div>
                 </div>
             `;
@@ -499,9 +507,12 @@ class UIService {
                         </div>
                     </div>
                     <span class="badge-status-tag">${isUnlocked ? '✨ KAZANILDI' : '🔒 KİLİTLİ'}</span>
-                    <div class="badge-skill-box">
-                        <b style="color: ${isUnlocked ? '#00f2ff' : '#94a3b8'};">${isUnlocked ? 'Kazanılan Beceri:' : 'Kazanmak İçin Gereken Beceri:'}</b><br>
-                        ${cb.skill}
+                    <div class="badge-skill-box" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+                        <div>
+                            <b style="color: ${isUnlocked ? '#00f2ff' : '#94a3b8'};">${isUnlocked ? 'Kazanılan Beceri:' : 'Kazanmak İçin Gereken Beceri:'}</b><br>
+                            ${cb.skill}
+                        </div>
+                        ${earButtonHTML(`${cb.name}. ${cb.skill}`, { title: 'Rozet açıklamasını dinle' })}
                     </div>
                 </div>
             `;
@@ -554,10 +565,15 @@ class UIService {
         const modal = document.getElementById('instruction-modal');
         const titleEl = document.getElementById('inst-title');
         const bodyEl = document.getElementById('inst-body');
+        const ttsBtn = document.getElementById('btn-inst-tts');
         const info = this.instructions[this.currentScene] || this.instructions['HubScene'];
         
         if (titleEl) titleEl.innerText = info.title;
         if (bodyEl) bodyEl.innerHTML = info.body;
+        if (ttsBtn) {
+            const plainBody = bodyEl ? (bodyEl.innerText || bodyEl.textContent || '') : '';
+            ttsBtn.setAttribute('data-tts', `${info.title}. ${plainBody}`);
+        }
         
         if (modal) {
             modal.style.display = 'flex';

@@ -5,5 +5,7 @@
     {"id": "phishing_hunter", "name": "Oltalama Avcısı", "desc": "Oltalama tuzaklarını fark edip güvenli bağlantıları seçme becerisi."},
     {"id": "password_warden", "name": "Şifre Muhafızı", "desc": "Güçlü ve benzersiz parolalar oluşturma becerisi."},
     {"id": "social_engineer", "name": "Sosyal Dedektif", "desc": "Sosyal mühendislik ve dijital manipülasyon girişimlerini tespit etme becerisi."},
-    {"id": "firewall_guardian", "name": "Güvenlik Duvarı Koruyucusu", "desc": "Zararlı dosya uzantılarını tanıyıp sistemi koruma becerisi."}
+    {"id": "firewall_guardian", "name": "Güvenlik Duvarı Koruyucusu", "desc": "Zararlı dosya uzantılarını tanıyıp sistemi koruma becerisi."},
+    {"id": "cyber_bullying_guardian", "name": "Mercan Resifi Koruyucusu", "desc": "Siber zorbalığı fark eder, kanıt toplar, engeller ve güvendiği yetişkinlerden destek ister."},
+    {"id": "license_navigator", "name": "Lisans Kaptanı", "desc": "CC, MIT, GPL ve ticari lisansların temel koşullarını okuyup uygun kullanım kararı verir."}
 ]
