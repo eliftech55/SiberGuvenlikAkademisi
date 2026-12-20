@@ -1,10 +1,8 @@
 import {
-    addExistingStudentForTeacher,
     createStudentForTeacher,
     getAdminTeachers,
     getLocalTeacher,
     getTeacherStudents,
-    migrateStudentPasswords,
     requestTeacherPasswordReset,
     resetStudentPassword,
     teacherLogin,
@@ -35,11 +33,6 @@ const renderTeacherPanel = async () => {
                 <div class="teacher-panel-account">${teacher?.displayName || teacher?.email || 'Öğretmen'}</div>
             </div>
             <div id="teacher-panel-message" class="teacher-panel-message"></div>
-            <div class="teacher-migration-box">
-                <b>Eski öğrenci hesapları</b>
-                <span>Önceden oluşturulan öğrenci profillerinin Firebase hesabını oluşturur ve parolalarını 123456 yapar.</span>
-                <button id="teacher-migrate-students" class="header-button">ESKİ ÖĞRENCİLERİ 123456 YAP</button>
-            </div>
             <div class="teacher-panel-grid">
                 ${teacher?.role === 'admin' ? `
                 <section class="teacher-panel-section teacher-students-section">
@@ -52,12 +45,6 @@ const renderTeacherPanel = async () => {
                     <label>Kod adı<input id="teacher-new-codename" class="cyber-input" maxlength="20" required /></label>
                     <label>Öğrenci parolası<input id="teacher-new-password" class="cyber-input" type="password" minlength="6" required /></label>
                     <button class="cyber-button" type="submit">ÖĞRENCİ OLUŞTUR</button>
-                </form>
-                <form id="teacher-add-student-form" class="teacher-panel-section">
-                    <h3>Mevcut öğrenciyi ekle</h3>
-                    <p>Kullanıcı adını bildiğiniz öğrenciyi sınıf listenize bağlayın.</p>
-                    <label>Öğrenci kod adı<input id="teacher-existing-codename" class="cyber-input" maxlength="20" required /></label>
-                    <button class="cyber-button" type="submit">SINIFIMA EKLE</button>
                 </form>
                 <form id="teacher-reset-student-form" class="teacher-panel-section">
                     <h3>Öğrenci parolasını güncelle</h3>
@@ -81,18 +68,6 @@ const renderTeacherPanel = async () => {
         window.dispatchEvent(new CustomEvent('teacher-auth-changed'));
         closePanel();
     };
-    document.getElementById('teacher-migrate-students').onclick = async () => {
-        if (!confirm('Eski öğrenci hesaplarının parolaları 123456 olarak güncellensin mi?')) return;
-        try {
-            const result = await migrateStudentPasswords();
-            const updated = result.data?.updated || 0;
-            const skipped = result.data?.skipped || 0;
-            showMessage(`${updated} eski öğrenci hesabı 123456 yapıldı.${skipped ? ` ${skipped} hesap zaten parola hesabı olduğu için atlandı.` : ''}`, 'success');
-            await loadStudents();
-        } catch (error) {
-            showMessage(error.message || 'Eski öğrenci hesapları güncellenemedi.', 'error');
-        }
-    };
 
     document.getElementById('teacher-create-student-form').onsubmit = async (event) => {
         event.preventDefault();
@@ -105,16 +80,6 @@ const renderTeacherPanel = async () => {
             await loadStudents();
             event.target.reset();
         } catch (error) { showMessage(error.message || 'Öğrenci oluşturulamadı.', 'error'); }
-    };
-
-    document.getElementById('teacher-add-student-form').onsubmit = async (event) => {
-        event.preventDefault();
-        try {
-            await addExistingStudentForTeacher(document.getElementById('teacher-existing-codename').value);
-            showMessage('Mevcut öğrenci sınıfınıza eklendi.', 'success');
-            await loadStudents();
-            event.target.reset();
-        } catch (error) { showMessage(error.message || 'Öğrenci eklenemedi.', 'error'); }
     };
 
     document.getElementById('teacher-reset-student-form').onsubmit = async (event) => {

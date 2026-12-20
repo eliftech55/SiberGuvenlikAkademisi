@@ -546,9 +546,6 @@ body {
 .teacher-panel-message { min-height: 20px; margin: 8px 0; font-size: 13px; line-height: 1.4; }
 .teacher-panel-message.success { color: #63f89d; }
 .teacher-panel-message.error { color: #ff8e9e; }
-.teacher-migration-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 16px; padding: 12px; border: 1px solid rgba(243, 255, 0, .35); border-radius: 10px; background: rgba(243, 255, 0, .06); }
-.teacher-migration-box b { color: #f3ff00; }
-.teacher-migration-box span { flex: 1 1 280px; color: #cbd5e1; font-size: 12px; line-height: 1.4; }
 .teacher-panel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .teacher-panel-section { padding: 15px; background: rgba(0,0,0,.28); border: 1px solid rgba(0,242,255,.23); border-radius: 12px; }
 .teacher-panel-section h3 { margin: 0; color: #f3ff00; font-size: 16px; }
