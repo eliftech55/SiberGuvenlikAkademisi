@@ -66,6 +66,7 @@ const renderTeacherPanel = async () => {
     document.getElementById('teacher-panel-close').onclick = closePanel;
     document.getElementById('teacher-panel-logout').onclick = async () => {
         await teacherLogout();
+        window.dispatchEvent(new CustomEvent('teacher-auth-changed'));
         closePanel();
     };
 
@@ -168,6 +169,7 @@ const renderAuth = () => {
                 showMessage('Kayıt oluşturuldu. E-posta adresinize gelen doğrulama bağlantısını açıp giriş yapın.', 'success');
             } else {
                 await teacherLogin(email, password);
+                window.dispatchEvent(new CustomEvent('teacher-auth-changed'));
                 await renderTeacherPanel();
             }
         } catch (error) {

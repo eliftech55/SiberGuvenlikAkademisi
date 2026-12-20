@@ -3,6 +3,7 @@ import { audioService } from './audioService.js';
 import { speechService, earButtonHTML } from './speechService.js';
 import { ACADEMY_GAMES, computeActivitySuccess } from '../config/academyCatalog.js';
 import { openTeacherPanel } from './teacherPanelService.js';
+import { getLocalTeacher } from './teacherService.js';
 
 class UIService {
     constructor() {
@@ -145,6 +146,7 @@ class UIService {
         console.log("UIService: Global UI Initialized");
         this.setupEventListeners();
         this.updateHeader();
+        window.addEventListener('teacher-auth-changed', () => this.updateHeader());
         audioService.syncUI();
     }
 
@@ -165,6 +167,11 @@ class UIService {
 
     updateHeader() {
         const profile = getLocalProfile();
+        const isTeacher = Boolean(getLocalTeacher()?.uid);
+        ['btn-teacher-guide', 'btn-teacher-panel'].forEach(id => {
+            const button = document.getElementById(id);
+            if (button) button.style.display = isTeacher ? '' : 'none';
+        });
         if (!profile) return;
         
         const codenameEls = [document.getElementById('header-codename'), document.getElementById('prof-codename')];
