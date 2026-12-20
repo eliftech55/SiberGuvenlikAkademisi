@@ -41,13 +41,18 @@ export class HubScene extends Phaser.Scene {
         });
 
         // 3. Mini-Games
+        this.isLaunchingScene = false;
         this.baitGroup = this.physics.add.group();
         this.createBaits(profile);
 
         // 4. Collision
         this.physics.add.overlap(this.player, this.baitGroup, (player, bait) => {
+            if (this.isLaunchingScene) return;
             const sceneKey = bait.getData('scene');
-            this.scene.start(sceneKey);
+            if (sceneKey) {
+                this.isLaunchingScene = true;
+                this.scene.start(sceneKey);
+            }
         });
 
         // 5. Speech Bubble
@@ -123,30 +128,60 @@ export class HubScene extends Phaser.Scene {
         const spacing = (width - 300) / (skills.rooms.length - 1);
 
         skills.rooms.forEach((room, index) => {
-            const isCompleted = profile?.completedGames?.includes(room.scene);
+            const isCompleted = Boolean(profile?.completedGames?.includes(room.scene));
+            const savedScore = profile?.gameScores?.[room.scene];
+            const hasSavedScore = typeof savedScore === 'number';
             const x = 150 + (index * spacing);
-            const targetY = Phaser.Math.Between(400, 650);
+            const targetY = Phaser.Math.Between(390, 595);
 
             const line = this.add.graphics();
-            line.lineStyle(3, isCompleted ? 0x666666 : 0xffffff, isCompleted ? 0.3 : 0.6);
+            line.lineStyle(isCompleted ? 2 : 3, isCompleted ? 0x64748b : 0xffffff, isCompleted ? 0.25 : 0.85);
             line.lineBetween(x, 0, x, targetY);
 
             const baitContainer = this.add.container(x, targetY);
-            const glow = this.add.circle(0, 0, 60, isCompleted ? 0x666666 : 0xf3ff00, 0.2);
-            const hook = this.add.circle(0, 0, 18, isCompleted ? 0x666666 : 0xf3ff00).setStrokeStyle(3, 0xffffff);
-            const title = this.add.text(0, 55, isCompleted ? 'TAMAMLANDI' : room.name.toUpperCase(), {
-                fontSize: '14px', fill: isCompleted ? '#888888' : '#f3ff00', fontStyle: 'bold',
-                backgroundColor: 'rgba(0,10,20,0.95)', padding: { x: 12, y: 8 }, align: 'center',
-                wordWrap: { width: 140 }, stroke: '#000000', strokeThickness: 4
+            const glow = this.add.circle(0, 0, isCompleted ? 52 : 66, isCompleted ? 0x64748b : 0xf3ff00, isCompleted ? 0.12 : 0.32);
+            const hook = this.add.circle(0, 0, 18, isCompleted ? 0x64748b : 0xf3ff00)
+                .setStrokeStyle(isCompleted ? 2 : 3, isCompleted ? 0x94a3b8 : 0xffffff);
+
+            let labelText = room.name.toLocaleUpperCase('tr-TR');
+            if (isCompleted) {
+                const scoreLine = hasSavedScore ? `⭐ ${savedScore} Puan` : '✓ Tamamlandı';
+                labelText = `${room.name.toLocaleUpperCase('tr-TR')}\n${scoreLine}`;
+            }
+
+            const title = this.add.text(0, 58, labelText, {
+                fontSize: '13px',
+                fill: isCompleted ? '#94a3b8' : '#f3ff00',
+                fontStyle: 'bold',
+                backgroundColor: isCompleted ? 'rgba(10,18,30,0.85)' : 'rgba(0,10,20,0.95)',
+                padding: { x: 10, y: 7 },
+                align: 'center',
+                wordWrap: { width: 150 },
+                stroke: '#000000',
+                strokeThickness: 4
             }).setOrigin(0.5);
 
             baitContainer.add([glow, hook, title]);
-            if (!isCompleted) {
-                this.physics.world.enable(baitContainer);
-                baitContainer.setData('scene', room.scene);
-                this.baitGroup.add(baitContainer);
+            this.physics.world.enable(baitContainer);
+            baitContainer.body.setAllowGravity(false);
+            baitContainer.body.setSize(52, 52);
+            baitContainer.body.setOffset(-26, -26);
+            baitContainer.setData('scene', room.scene);
+            this.baitGroup.add(baitContainer);
+
+            if (isCompleted) {
+                baitContainer.setAlpha(0.55);
             } else {
-                baitContainer.setAlpha(0.5);
+                baitContainer.setAlpha(1);
+                this.tweens.add({
+                    targets: glow,
+                    scale: 1.18,
+                    alpha: 0.45,
+                    duration: 1100,
+                    ease: 'Sine.easeInOut',
+                    yoyo: true,
+                    repeat: -1
+                });
             }
 
             this.tweens.add({

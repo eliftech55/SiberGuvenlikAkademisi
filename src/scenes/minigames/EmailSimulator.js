@@ -21,7 +21,7 @@ export function validateEmailAddress(rawEmail) {
         return {
             valid: false,
             error: 'E-posta adreslerinde Türkçe karakter (ç, ğ, ı, İ, ö, ş, ü) kullanılmaz! Lütfen yalnızca İngilizce karakterlerle tekrar deneyiniz.',
-            guide: 'Dikkat! E-posta adreslerinde Türkçe karakter (ç, ğ, ı, İ, ö, ş, ü) kullanılmaz. Lütfen İngilizce harflerle tekrar dene!'
+            guide: 'Uyarı! E-posta adreslerinde Türkçe karakter (ç, ğ, ı, İ, ö, ş, ü) kullanılmaz! Lütfen İngilizce karakterlerle tekrar dene.'
         };
     }
 
@@ -148,7 +148,7 @@ export class EmailSimulator extends MiniGameScene {
                 this.sound?.play('sfx_error', { volume: 0.5 });
                 emailInput.style.borderColor = '#ff4444';
                 emailError.innerText = result.error;
-                this.showGuideMessage(result.guide);
+                this.showGuideMessage(result.guide, { isWarning: true, duration: 8000 });
                 emailInput.focus();
             }
         };

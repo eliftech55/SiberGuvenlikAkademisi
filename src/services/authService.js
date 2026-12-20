@@ -31,6 +31,10 @@ export const getLocalProfile = () => {
         if (profile) {
             profile.badges = profile.badges || [];
             profile.completedGames = profile.completedGames || [];
+            profile.gameScores = profile.gameScores || {};
+            profile.bestGameScores = profile.bestGameScores || {};
+            profile.playCounts = profile.playCounts || {};
+            profile.customBadges = profile.customBadges || [];
             profile.xp = profile.xp || 0;
             profile.level = profile.level || 1;
             profile.metaData = profile.metaData || { color: 'blue', type: 'standard' };
@@ -100,6 +104,10 @@ export const createProfile = async (codename, avatarType = 'fish', metaData = {}
         level: 1,
         badges: [],
         completedGames: [],
+        gameScores: {},
+        bestGameScores: {},
+        playCounts: {},
+        customBadges: [],
         onboardingCompleted: false,
         created_at: new Date().toISOString()
     };
@@ -165,20 +173,74 @@ export const completeGame = async (gameId, score) => {
     const profile = getLocalProfile();
     if (!profile) return;
 
-    profile.xp = (profile.xp || 0) + score;
+    const earnedScore = Math.max(0, Number(score) || 0);
+    profile.xp = (profile.xp || 0) + earnedScore;
+    profile.gameScores = profile.gameScores || {};
+    profile.bestGameScores = profile.bestGameScores || {};
+    profile.playCounts = profile.playCounts || {};
+
+    profile.gameScores[gameId] = (profile.gameScores[gameId] || 0) + earnedScore;
+    profile.bestGameScores[gameId] = Math.max(profile.bestGameScores[gameId] || 0, earnedScore);
+    profile.playCounts[gameId] = (profile.playCounts[gameId] || 0) + 1;
+
     if (!profile.completedGames.includes(gameId)) {
         profile.completedGames.push(gameId);
     }
     saveLocalProfile(profile);
-    console.log(`[Oyun Tamamlandı] ${gameId} | Yeni XP: ${profile.xp}`);
+    console.log(`[Oyun Tamamlandı] ${gameId} | Kazanılan: ${earnedScore} | Toplam Oyun Puanı: ${profile.gameScores[gameId]} | Yeni XP: ${profile.xp}`);
 
     // Update Firestore
     try {
         const docId = profile.codename.toLowerCase();
         updateDoc(doc(db, 'profiles', docId), {
             completedGames: arrayUnion(gameId),
-            xp: increment(score)
+            xp: increment(earnedScore),
+            [`gameScores.${gameId}`]: increment(earnedScore),
+            [`bestGameScores.${gameId}`]: profile.bestGameScores[gameId],
+            [`playCounts.${gameId}`]: profile.playCounts[gameId]
         }).catch(err => console.warn('[Firestore] İlerleme senkronizasyonu:', err?.message));
+    } catch (err) {}
+};
+
+export const addCustomBadge = async ({ gameScene, name, icon, skill }) => {
+    const profile = getLocalProfile();
+    if (!profile) return null;
+
+    const badge = {
+        id: `custom_${Date.now()}`,
+        gameScene,
+        name: name.trim(),
+        icon: (icon || '🏅').trim(),
+        skill: skill.trim(),
+        createdAt: new Date().toISOString()
+    };
+
+    profile.customBadges = profile.customBadges || [];
+    profile.customBadges.push(badge);
+    saveLocalProfile(profile);
+
+    try {
+        const docId = profile.codename.toLowerCase();
+        updateDoc(doc(db, 'profiles', docId), {
+            customBadges: arrayUnion(badge)
+        }).catch(err => console.warn('[Firestore] Özel rozet kaydı:', err?.message));
+    } catch (err) {}
+
+    return badge;
+};
+
+export const removeCustomBadge = async (badgeId) => {
+    const profile = getLocalProfile();
+    if (!profile) return;
+
+    profile.customBadges = (profile.customBadges || []).filter(b => b.id !== badgeId);
+    saveLocalProfile(profile);
+
+    try {
+        const docId = profile.codename.toLowerCase();
+        updateDoc(doc(db, 'profiles', docId), {
+            customBadges: profile.customBadges
+        }).catch(err => console.warn('[Firestore] Özel rozet silme:', err?.message));
     } catch (err) {}
 };
 

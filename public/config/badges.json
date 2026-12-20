@@ -1,9 +1,9 @@
 [
-    {"id": "email_expert", "name": "Email Expert", "desc": "Secured communications."},
-    {"id": "privacy_pro", "name": "Privacy Pro", "desc": "Mastered social settings."},
-    {"id": "url_inspector", "name": "URL Inspector", "desc": "Spotted the fakes."},
-    {"id": "phishing_hunter", "name": "Phishing Hunter", "desc": "Protected the catch."},
-    {"id": "password_warden", "name": "Password Warden", "desc": "Unbreakable fortress."},
-    {"id": "social_engineer", "name": "Social Engineer", "desc": "Detected the manipulation."},
-    {"id": "firewall_guardian", "name": "Firewall Guardian", "desc": "Blocked the malware."}
+    {"id": "email_expert", "name": "E-posta Uzmanı", "desc": "E-posta güvenliği ve sahte/oltalama mesajlarını tespit etme becerisi."},
+    {"id": "privacy_pro", "name": "Gizlilik Ustası", "desc": "Dijital gizlilik ayarlarını yönetme ve kişisel verileri koruma becerisi."},
+    {"id": "url_inspector", "name": "URL Müfettişi", "desc": "Web adreslerini analiz edip sahte ve zararlı bağlantıları ayırt etme becerisi."},
+    {"id": "phishing_hunter", "name": "Oltalama Avcısı", "desc": "Oltalama tuzaklarını fark edip güvenli bağlantıları seçme becerisi."},
+    {"id": "password_warden", "name": "Şifre Muhafızı", "desc": "Güçlü ve benzersiz parolalar oluşturma becerisi."},
+    {"id": "social_engineer", "name": "Sosyal Dedektif", "desc": "Sosyal mühendislik ve dijital manipülasyon girişimlerini tespit etme becerisi."},
+    {"id": "firewall_guardian", "name": "Güvenlik Duvarı Koruyucusu", "desc": "Zararlı dosya uzantılarını tanıyıp sistemi koruma becerisi."}
 ]

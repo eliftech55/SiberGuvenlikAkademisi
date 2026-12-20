@@ -8,11 +8,16 @@ export class MiniGameScene extends Phaser.Scene {
         super(key);
         this.gameId = key.toLowerCase();
         this.activeBubble = null;
+        this.bubbleTimer = null;
+        this.bubbleTween = null;
     }
 
     init() {
         this.score = 0;
         this.isGameOver = false;
+        this.activeBubble = null;
+        this.bubbleTimer = null;
+        this.bubbleTween = null;
         uiService.setCurrentScene(this.scene.key);
         uiService.updateHeader();
     }
@@ -86,29 +91,50 @@ export class MiniGameScene extends Phaser.Scene {
         }
     }
 
-    showGuideMessage(text) {
+    showGuideMessage(text, options = {}) {
+        if (this.bubbleTimer) {
+            this.bubbleTimer.remove(false);
+            this.bubbleTimer = null;
+        }
+        if (this.bubbleTween) {
+            this.bubbleTween.stop();
+            this.bubbleTween = null;
+        }
         if (this.activeBubble) {
             this.activeBubble.destroy();
             this.activeBubble = null;
         }
+
+        // Ensure Phaser's DOM container renders above #ui-overlay (z-index: 10)
+        if (this.game?.domContainer) {
+            this.game.domContainer.style.zIndex = '25';
+        }
+
         this.sound.play('sfx_bubble', { volume: 0.6 });
 
-        const bx = this.guideFish ? Phaser.Math.Clamp(this.guideFish.x, 150, this.cameras.main.width - 150) : 170;
-        const by = this.guideFish ? this.guideFish.y - 85 : 550;
+        const bx = this.guideFish ? Phaser.Math.Clamp(this.guideFish.x, 165, this.cameras.main.width - 165) : 170;
+        const by = this.guideFish ? Phaser.Math.Clamp(this.guideFish.y - 68, 180, this.cameras.main.height - 40) : 550;
+        const arrowOffset = this.guideFish ? Phaser.Math.Clamp(Math.round(this.guideFish.x - bx), -90, 90) : 0;
+        const bubbleClass = options.isWarning ? 'container arrow-down warning-bubble' : 'container arrow-down';
 
         this.activeBubble = this.add.dom(bx, by).createFromHTML(`
-            <div class="container arrow-down" style="--arrow-left: calc(50% - 11px);">${text}</div>
+            <div class="${bubbleClass}" style="--arrow-left: calc(50% + ${arrowOffset}px - 11px);">${text}</div>
         `);
+        this.activeBubble.setOrigin(0.5, 1);
         this.activeBubble.setDepth(200);
 
-        this.time.delayedCall(6000, () => {
+        const duration = options.duration ?? 6000;
+        this.bubbleTimer = this.time.delayedCall(duration, () => {
+            this.bubbleTimer = null;
             if (this.activeBubble) {
-                this.tweens.add({ 
-                    targets: this.activeBubble, 
-                    alpha: 0, 
-                    duration: 500, 
+                const bubbleToFade = this.activeBubble;
+                this.bubbleTween = this.tweens.add({
+                    targets: bubbleToFade,
+                    alpha: 0,
+                    duration: 500,
                     onComplete: () => {
-                        if (this.activeBubble) {
+                        this.bubbleTween = null;
+                        if (this.activeBubble === bubbleToFade) {
                             this.activeBubble.destroy();
                             this.activeBubble = null;
                         }
@@ -132,8 +158,8 @@ export class MiniGameScene extends Phaser.Scene {
 
         // If guide bubble exists, keep it tracking the guide fish position accurately (both X and Y)
         if (this.activeBubble && this.guideFish) {
-            this.activeBubble.x = Phaser.Math.Clamp(this.guideFish.x, 150, this.cameras.main.width - 150);
-            this.activeBubble.y = Phaser.Math.Clamp(this.guideFish.y - 85, 70, this.cameras.main.height - 40);
+            this.activeBubble.x = Phaser.Math.Clamp(this.guideFish.x, 165, this.cameras.main.width - 165);
+            this.activeBubble.y = Phaser.Math.Clamp(this.guideFish.y - 68, 180, this.cameras.main.height - 40);
         }
     }
 

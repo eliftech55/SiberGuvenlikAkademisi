@@ -54,28 +54,86 @@
     <div id="profile-modal" class="modal">
         <div class="modal-content profile-content-box">
             <button class="close-profile-modal">&times;</button>
-            <h2 style="color: #00f2ff; text-align: center; border-bottom: 2px solid #00f2ff; padding-bottom: 10px;">AKADEMİ KARNESİ & LİDERLİK</h2>
-            
-            <div class="profile-grid-layout">
-                <div class="profile-section">
-                    <h3 style="color: #f3ff00;">İstatistikler</h3>
-                    <p>Kod Adı: <b id="prof-codename">Aday</b></p>
-                    <p>Toplam XP: <b id="prof-xp">0</b></p>
-                    
-                    <h3 style="color: #f3ff00; margin-top: 25px;">Karakterini Özelleştir</h3>
-                    <div id="color-picker-grid" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px;">
-                        <!-- Injected via UIService -->
+            <h2 style="color: #00f2ff; text-align: center; border-bottom: 2px solid #00f2ff; padding-bottom: 10px;">AKADEMİ KARNESİ, ROZETLER &amp; LİDERLİK</h2>
+
+            <div class="profile-tabs" role="tablist">
+                <button type="button" class="profile-tab-btn active" data-tab="report">📜 Akademi Karnesi</button>
+                <button type="button" class="profile-tab-btn" data-tab="badges">🏅 Rozetlerim</button>
+                <button type="button" class="profile-tab-btn" data-tab="leaderboard">🏆 Liderlik &amp; Karakter</button>
+            </div>
+
+            <div id="tab-panel-report" class="profile-tab-panel active">
+                <div id="report-summary" class="report-summary-grid"></div>
+                <div id="report-activities-list" class="report-activities-list"></div>
+            </div>
+
+            <div id="tab-panel-badges" class="profile-tab-panel">
+                <div class="badges-toolbar">
+                    <div>
+                        <h3 style="color: #f3ff00; margin: 0;">Oyun Rozetleri</h3>
+                        <p style="font-size: 12px; color: #cbd5e1; margin: 4px 0 0 0;">Henüz kazanılmayan rozetler soluk görünür; oyunu tamamladığında parlaklaşır ve kazandıran beceri görünür.</p>
                     </div>
-                    <div style="display: flex; gap: 10px;">
-                        <button class="fish-type-btn cyber-button" data-type="standard">Standart</button>
-                        <button class="fish-type-btn cyber-button" data-type="skeleton">İskelet</button>
-                    </div>
+                    <button type="button" id="btn-toggle-badge-form" class="header-button">+ Oyuna Özel Rozet Oluştur</button>
                 </div>
 
-                <div class="profile-section">
-                    <h3 style="color: #f3ff00;">Liderlik Tablosu</h3>
-                    <div id="leaderboard-list-box" style="background: rgba(0,0,0,0.4); border-radius: 10px; padding: 15px; font-size: 14px; max-height: 250px; overflow-y: auto;">
-                        Yükleniyor...
+                <form id="custom-badge-form" class="custom-badge-form" style="display: none;">
+                    <div class="custom-badge-grid">
+                        <div>
+                            <label for="cb-game">Oyun Seç</label>
+                            <select id="cb-game" class="cyber-input" style="width: 100%;"></select>
+                        </div>
+                        <div>
+                            <label for="cb-icon">Simge</label>
+                            <select id="cb-icon" class="cyber-input" style="width: 100%;">
+                                <option value="🏅">🏅 Madalya</option>
+                                <option value="🌟">🌟 Yıldız</option>
+                                <option value="🏆">🏆 Kupa</option>
+                                <option value="🛡️">🛡️ Kalkan</option>
+                                <option value="⚡">⚡ Hız</option>
+                                <option value="💎">💎 Elmas</option>
+                                <option value="🎓">🎓 Mezuniyet</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="cb-name">Rozet Adı</label>
+                            <input type="text" id="cb-name" class="cyber-input" style="width: 100%;" placeholder="Örn: Süper E-posta Uzmanı" maxlength="32" required />
+                        </div>
+                        <div>
+                            <label for="cb-skill">Kazanılan Beceri (Neden Verildi?)</label>
+                            <input type="text" id="cb-skill" class="cyber-input" style="width: 100%;" placeholder="Örn: Sahte bağlantıları hatasız ayırt etme becerisi" maxlength="110" required />
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+                        <button type="button" id="btn-cancel-badge-form" class="header-button logout">İptal</button>
+                        <button type="submit" class="header-button">Rozeti Oluştur</button>
+                    </div>
+                </form>
+
+                <div id="badges-grid" class="badges-grid"></div>
+            </div>
+
+            <div id="tab-panel-leaderboard" class="profile-tab-panel">
+                <div class="profile-grid-layout">
+                    <div class="profile-section">
+                        <h3 style="color: #f3ff00;">İstatistikler</h3>
+                        <p>Kod Adı: <b id="prof-codename">Aday</b></p>
+                        <p>Toplam XP: <b id="prof-xp">0</b></p>
+                        
+                        <h3 style="color: #f3ff00; margin-top: 25px;">Karakterini Özelleştir</h3>
+                        <div id="color-picker-grid" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px;">
+                            <!-- Injected via UIService -->
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="fish-type-btn cyber-button" data-type="standard">Standart</button>
+                            <button class="fish-type-btn cyber-button" data-type="skeleton">İskelet</button>
+                        </div>
+                    </div>
+
+                    <div class="profile-section">
+                        <h3 style="color: #f3ff00;">Liderlik Tablosu</h3>
+                        <div id="leaderboard-list-box" style="background: rgba(0,0,0,0.4); border-radius: 10px; padding: 15px; font-size: 14px; max-height: 250px; overflow-y: auto;">
+                            Yükleniyor...
+                        </div>
                     </div>
                 </div>
             </div>

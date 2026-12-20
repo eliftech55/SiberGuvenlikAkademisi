@@ -1,5 +1,6 @@
-import { getLocalProfile, logout, getLeaderboard, updateMetaData } from './authService.js';
+import { getLocalProfile, logout, getLeaderboard, updateMetaData, addCustomBadge, removeCustomBadge } from './authService.js';
 import { audioService } from './audioService.js';
+import { ACADEMY_GAMES, computeActivitySuccess } from '../config/academyCatalog.js';
 
 class UIService {
     constructor() {
@@ -56,10 +57,10 @@ class UIService {
             'URLSurf': {
                 title: 'URL Sörf Oyunu',
                 body: `
-                    <p>Zararlı URL balıklarını avla, güvenli olanları koru!</p>
+                    <p>Zararlı URL'li balıkları avla, güvenli olanları koru!</p>
                     <ul>
-                        <li><b>Kırmızı Balıklar:</b> Zararlı sitelerdir. "Boşluk" tuşuyla lazer fırlatarak onları temizle.</li>
-                        <li><b>Yeşil Balıklar:</b> Güvenli sitelerdir. Onlara ateş etme, serbestçe yüzmelerine izin ver.</li>
+                        <li><b>Kırmızı Çerçeveli Konuşma Balonlu URL'ler:</b> Zararlı veya kandırmaya yönelik sahte sitelerdir. "Boşluk" tuşuyla lazer fırlatarak onları temizle.</li>
+                        <li><b>Yeşil Çerçeveli Konuşma Balonlu URL'ler:</b> Güvenli sitelerdir (<b>https://</b> ile başlar). Onlara ateş etme, serbestçe yüzmelerine izin ver.</li>
                         <li><b>Hareket:</b> Yön (Ok) veya W,A,S,D tuşlarını kullanarak hareket et.</li>
                         <li><b>Uyarı:</b> Canını korumak için balıklara çarpmamaya dikkat et.</li>
                     </ul>
@@ -256,6 +257,62 @@ class UIService {
             };
         });
 
+        // Profile Modal Tabs (Akademi Karnesi / Rozetler / Liderlik)
+        document.querySelectorAll('.profile-tab-btn').forEach(tabBtn => {
+            tabBtn.onclick = () => {
+                const target = tabBtn.getAttribute('data-tab');
+                this.switchProfileTab(target);
+            };
+        });
+
+        // Custom Badge Creation Form
+        const toggleBadgeBtn = document.getElementById('btn-toggle-badge-form');
+        const cancelBadgeBtn = document.getElementById('btn-cancel-badge-form');
+        const badgeForm = document.getElementById('custom-badge-form');
+        const gameSelect = document.getElementById('cb-game');
+
+        if (gameSelect) {
+            gameSelect.innerHTML = ACADEMY_GAMES.map(g => `<option value="${g.scene}">${g.name}</option>`).join('');
+        }
+
+        if (toggleBadgeBtn && badgeForm) {
+            toggleBadgeBtn.onclick = () => {
+                badgeForm.style.display = badgeForm.style.display === 'none' ? 'block' : 'none';
+            };
+        }
+        if (cancelBadgeBtn && badgeForm) {
+            cancelBadgeBtn.onclick = () => {
+                badgeForm.reset();
+                badgeForm.style.display = 'none';
+            };
+        }
+
+        [document.getElementById('cb-name'), document.getElementById('cb-skill')].forEach(inp => {
+            if (!inp) return;
+            const stop = (e) => e.stopPropagation();
+            inp.addEventListener('keydown', stop);
+            inp.addEventListener('keyup', stop);
+            inp.addEventListener('keypress', stop);
+        });
+
+        if (badgeForm) {
+            badgeForm.onsubmit = async (e) => {
+                e.preventDefault();
+                const gameScene = document.getElementById('cb-game')?.value;
+                const icon = document.getElementById('cb-icon')?.value || '🏅';
+                const name = document.getElementById('cb-name')?.value || '';
+                const skill = document.getElementById('cb-skill')?.value || '';
+                if (!gameScene || !name.trim() || !skill.trim()) return;
+
+                await addCustomBadge({ gameScene, name, icon, skill });
+                badgeForm.reset();
+                badgeForm.style.display = 'none';
+                const updatedProfile = getLocalProfile();
+                this.renderReportCard(updatedProfile);
+                this.renderBadgesPanel(updatedProfile);
+            };
+        }
+
         const volSlider = document.getElementById('vol-slider');
         if (volSlider) {
             volSlider.oninput = (e) => {
@@ -272,11 +329,166 @@ class UIService {
         }
     }
 
+    switchProfileTab(tabKey) {
+        document.querySelectorAll('.profile-tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey);
+        });
+        document.querySelectorAll('.profile-tab-panel').forEach(panel => {
+            panel.classList.toggle('active', panel.id === `tab-panel-${tabKey}`);
+        });
+    }
+
+    renderReportCard(profile) {
+        const summaryEl = document.getElementById('report-summary');
+        const listEl = document.getElementById('report-activities-list');
+        if (!summaryEl || !listEl) return;
+
+        const rows = ACADEMY_GAMES.map(game => ({
+            game,
+            stats: computeActivitySuccess(profile, game)
+        }));
+
+        const completedCount = rows.filter(r => r.stats.isCompleted).length;
+        const percentValues = rows
+            .filter(r => r.stats.isCompleted && typeof r.stats.successPercent === 'number')
+            .map(r => r.stats.successPercent);
+        const avgSuccess = percentValues.length > 0
+            ? Math.round(percentValues.reduce((sum, val) => sum + val, 0) / percentValues.length)
+            : 0;
+
+        const earnedOfficialBadges = ACADEMY_GAMES.filter(g =>
+            profile?.badges?.includes(g.badgeId) || profile?.completedGames?.includes(g.scene)
+        ).length;
+        const earnedCustomBadges = (profile?.customBadges || []).filter(cb =>
+            profile?.completedGames?.includes(cb.gameScene)
+        ).length;
+        const totalBadges = ACADEMY_GAMES.length + (profile?.customBadges?.length || 0);
+
+        summaryEl.innerHTML = `
+            <div class="report-stat-card">
+                <div class="report-stat-label">Öğrenci</div>
+                <div class="report-stat-value">${profile?.codename || 'Aday'}</div>
+            </div>
+            <div class="report-stat-card">
+                <div class="report-stat-label">Tamamlanan Etkinlik</div>
+                <div class="report-stat-value">${completedCount} / ${ACADEMY_GAMES.length}</div>
+            </div>
+            <div class="report-stat-card">
+                <div class="report-stat-label">Başarı Ortalaması</div>
+                <div class="report-stat-value">%${avgSuccess}</div>
+            </div>
+            <div class="report-stat-card">
+                <div class="report-stat-label">Kazanılan Rozet</div>
+                <div class="report-stat-value">${earnedOfficialBadges + earnedCustomBadges} / ${totalBadges}</div>
+            </div>
+        `;
+
+        listEl.innerHTML = rows.map(({ game, stats }) => {
+            const pct = stats.successPercent ?? (stats.isCompleted ? 100 : 0);
+            const pctLabel = stats.isCompleted
+                ? (stats.successPercent !== null ? `%${stats.successPercent} Başarı` : 'Tamamlandı')
+                : '%0 (Henüz Oynanmadı)';
+            const scoreLabel = stats.isCompleted
+                ? (stats.bestRun !== null
+                    ? `En İyi: ${stats.bestRun}/${game.maxScore} · Toplanan: ${stats.totalCollected ?? stats.bestRun} Puan (${stats.playCount}x)`
+                    : 'Önceki oturumda tamamlandı (tekrar oynayarak puanı kaydet)')
+                : `Hedef Puan: ${game.maxScore}`;
+
+            return `
+                <div class="report-activity-card ${stats.isCompleted ? 'completed' : ''}">
+                    <div class="report-activity-header">
+                        <span class="report-activity-title">${game.badgeIcon} ${game.name}</span>
+                        <span class="report-status-pill ${stats.isCompleted ? 'done' : 'pending'}">${pctLabel}</span>
+                    </div>
+                    <div class="report-outcome-text">
+                        <b style="color: #00f2ff;">Kazanım:</b> ${game.learningOutcome}
+                    </div>
+                    <div class="report-progress-track">
+                        <div class="report-progress-fill" style="width: ${stats.isCompleted ? pct : 0}%;"></div>
+                    </div>
+                    <div class="report-metrics-row">
+                        <span>${scoreLabel}</span>
+                        <span>${stats.isCompleted ? `🏅 Rozet Kazanıldı: <b>${game.badgeName}</b>` : `🔒 Beklenen Rozet: ${game.badgeName}`}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    renderBadgesPanel(profile) {
+        const grid = document.getElementById('badges-grid');
+        if (!grid) return;
+
+        const officialCards = ACADEMY_GAMES.map(game => {
+            const isUnlocked = Boolean(
+                profile?.badges?.includes(game.badgeId) ||
+                profile?.completedGames?.includes(game.scene)
+            );
+
+            return `
+                <div class="badge-card ${isUnlocked ? 'unlocked' : 'locked'}" data-badge-id="${game.badgeId}">
+                    <div class="badge-card-top">
+                        <div class="badge-icon-circle">${game.badgeIcon}</div>
+                        <div>
+                            <div style="font-weight: 800; font-size: 15px; color: ${isUnlocked ? '#f3ff00' : '#cbd5e1'};">${game.badgeName}</div>
+                            <div style="font-size: 12px; color: #94a3b8;">Etkinlik: ${game.name}</div>
+                        </div>
+                    </div>
+                    <span class="badge-status-tag">${isUnlocked ? '✨ KAZANILDI (PARLAK)' : '🔒 SOLUK — KİLİTLİ'}</span>
+                    <div class="badge-skill-box">
+                        <b style="color: ${isUnlocked ? '#00f2ff' : '#94a3b8'};">${isUnlocked ? 'Kazanılan Beceri:' : 'Kazanmak İçin Gereken Beceri:'}</b><br>
+                        ${game.badgeSkill}
+                    </div>
+                </div>
+            `;
+        });
+
+        const customCards = (profile?.customBadges || []).map(cb => {
+            const game = ACADEMY_GAMES.find(g => g.scene === cb.gameScene);
+            const isUnlocked = Boolean(profile?.completedGames?.includes(cb.gameScene));
+
+            return `
+                <div class="badge-card ${isUnlocked ? 'unlocked' : 'locked'}" data-custom-badge-id="${cb.id}">
+                    <button type="button" class="badge-delete-btn" data-delete-badge="${cb.id}" title="Özel rozeti sil">✕</button>
+                    <div class="badge-card-top">
+                        <div class="badge-icon-circle">${cb.icon || '🏅'}</div>
+                        <div>
+                            <div style="font-weight: 800; font-size: 15px; color: ${isUnlocked ? '#f3ff00' : '#cbd5e1'};">${cb.name}</div>
+                            <div style="font-size: 12px; color: #94a3b8;">Özel Rozet · ${game ? game.name : cb.gameScene}</div>
+                        </div>
+                    </div>
+                    <span class="badge-status-tag">${isUnlocked ? '✨ KAZANILDI (PARLAK)' : '🔒 SOLUK — KİLİTLİ'}</span>
+                    <div class="badge-skill-box">
+                        <b style="color: ${isUnlocked ? '#00f2ff' : '#94a3b8'};">${isUnlocked ? 'Kazanılan Beceri:' : 'Kazanmak İçin Gereken Beceri:'}</b><br>
+                        ${cb.skill}
+                    </div>
+                </div>
+            `;
+        });
+
+        grid.innerHTML = [...officialCards, ...customCards].join('');
+
+        grid.querySelectorAll('[data-delete-badge]').forEach(btn => {
+            btn.onclick = async () => {
+                const badgeId = btn.getAttribute('data-delete-badge');
+                await removeCustomBadge(badgeId);
+                const updated = getLocalProfile();
+                this.renderReportCard(updated);
+                this.renderBadgesPanel(updated);
+            };
+        });
+    }
+
     async showProfile() {
         const modal = document.getElementById('profile-modal');
         if (!modal) return;
         
         this.updateHeader();
+        const profile = getLocalProfile();
+        this.switchProfileTab('report');
+        this.renderReportCard(profile);
+        this.renderBadgesPanel(profile);
+
         modal.style.display = 'flex';
         this.isProfileOpen = true;
         this.toggleGamePause(true);
