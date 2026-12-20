@@ -28,7 +28,7 @@ const renderTeacherPanel = async () => {
     const teacher = getLocalTeacher();
     root.innerHTML = `
         <div class="teacher-panel-card teacher-panel-wide">
-            <button class="teacher-panel-close" id="teacher-panel-close">&times;</button>
+            <button class="teacher-panel-close" id="teacher-panel-close" type="button" aria-label="Öğretmen panelini kapat">×</button>
             <div class="teacher-panel-heading">
                 <div class="teacher-panel-brand"><div class="teacher-octopus-avatar" aria-label="Bilgiç Ahtapot">🐙<span>📚</span></div><div><span class="teacher-panel-kicker">ÖĞRETMEN PANELİ</span><h2>Akademi sınıf yönetimi</h2></div></div>
                 <div class="teacher-panel-account">${teacher?.displayName || teacher?.email || 'Öğretmen'}</div>
@@ -135,7 +135,7 @@ const showStudentDetails = (student) => {
     detail.className = 'student-detail-overlay';
     detail.innerHTML = `
         <div class="student-detail-card">
-            <button class="teacher-panel-close" type="button" aria-label="Kapat">&times;</button>
+            <button class="teacher-panel-close" type="button" aria-label="Öğrenci raporunu kapat">×</button>
             <div class="student-detail-avatar">🐙📚</div>
             <h2>${student.codename} gelişim raporu</h2>
             <div class="student-detail-stats">
@@ -173,7 +173,7 @@ const renderAuth = () => {
     if (!root) return;
     root.innerHTML = `
         <div class="teacher-panel-card">
-            <button class="teacher-panel-close" id="teacher-panel-close">&times;</button>
+            <button class="teacher-panel-close" id="teacher-panel-close" type="button" aria-label="Öğretmen girişini kapat">×</button>
             <div class="teacher-panel-heading"><div><span class="teacher-panel-kicker">SİBER GÜVENLİK AKADEMİSİ</span><h2>Öğretmen girişi</h2></div></div>
             <div class="teacher-auth-tabs"><button id="teacher-login-tab" class="active">Giriş yap</button><button id="teacher-register-tab">Kayıt ol</button></div>
             <form id="teacher-auth-form" class="teacher-auth-form">

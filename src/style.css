@@ -349,6 +349,10 @@ body {
     backdrop-filter: blur(8px);
 }
 
+#teacher-guide-modal {
+    z-index: 8000;
+}
+
 .modal-content {
     background: linear-gradient(135deg, #001a33 0%, #000a14 100%);
     border: 2px solid var(--cyber-blue);
@@ -531,7 +535,8 @@ body {
 }
 
 .teacher-panel-wide { width: min(980px, 96vw); }
-.teacher-panel-close { position: absolute; right: 16px; top: 10px; border: 0; background: none; color: #ff6b81; font-size: 28px; cursor: pointer; }
+.teacher-panel-close, .guide-close-button { position: absolute; right: 16px; top: 14px; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid rgba(0, 242, 255, .45); border-radius: 50%; background: rgba(0, 242, 255, .08); color: #d7f9ff; font-size: 25px; font-weight: 300; line-height: 1; cursor: pointer; transition: transform .2s ease, color .2s ease, background .2s ease, box-shadow .2s ease; z-index: 10; }
+.teacher-panel-close:hover, .guide-close-button:hover { transform: rotate(90deg) scale(1.08); color: #fff; background: rgba(255, 107, 129, .25); border-color: #ff6b81; box-shadow: 0 0 16px rgba(255, 107, 129, .45); }
 .teacher-panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; border-bottom: 1px solid rgba(0, 242, 255, 0.3); padding-bottom: 14px; margin-bottom: 14px; }
 .teacher-panel-heading h2 { color: var(--cyber-blue); margin: 4px 0 0; }
 .teacher-panel-brand { display: flex; align-items: center; gap: 10px; }
