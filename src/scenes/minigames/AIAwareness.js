@@ -5,6 +5,7 @@ export class AIAwareness extends QuizMapScene {
         super('AIAwareness', {
             title: 'Yansıma Körfezi: Yapay Zekâ Farkındalığı',
             badgeId: 'ai_awareness_guardian',
+            miniGameMode: 'mirror_orbs',
             chapterLabel: 'YANSIMA KÖRFEZİ • SORGULA',
             mapIcon: '🔮',
             homeIcon: '🏠',

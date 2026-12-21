@@ -112,7 +112,8 @@ class UIService {
                         <li><b>Oku:</b> Her hikâyedeki zorbalık durumunu dikkatlice incele.</li>
                         <li><b>Seç:</b> Üç seçenekten destek olma, kanıt toplama, engelleme veya bildirme adımlarını içeren güvenli cevabı seç.</li>
                         <li><b>Harita:</b> Her doğru cevap bir mercan haritası parçasını tamamlar; yanlış cevapta açıklamayı okuyup tekrar denersin.</li>
-                        <li><b>Hedef:</b> 10 parçayı tamamlayarak güvenli eve ulaş.</li>
+                        <li><b>Mini Oyun:</b> Her doğru cevaptan sonra Mercan Dalga Koşusu’nda 3 destek yıldızını topla, zorba mürekkep bulutlarından kaç!</li>
+                        <li><b>Hedef:</b> 10 parçayı ve mini etabı tamamlayarak güvenli eve ulaş.</li>
                     </ul>
                 `
             },
@@ -124,7 +125,8 @@ class UIService {
                         <li><b>Etiketi incele:</b> ©, CC BY, NC, SA, ND, CC0, MIT ve GPL gibi lisans işaretlerinin koşullarını düşün.</li>
                         <li><b>Karar ver:</b> İzin, atıf, ticari kullanım, değişiklik ve paylaşım şartlarına uygun seçeneği işaretle.</li>
                         <li><b>Harita:</b> Her doğru lisans kararı bir hazine haritası parçasını tamamlar; yanlış seçim neden uygun olmadığını açıklar.</li>
-                        <li><b>Hedef:</b> 10 parçayı tamamlayıp lisans kaptanı olarak güvenli eve ulaş.</li>
+                        <li><b>Mini Oyun:</b> Her doğru cevaptan sonra yukarıdan düşen 3 izinli hazineyi yakala, kilitli tuzaklardan kaç!</li>
+                        <li><b>Hedef:</b> 10 parçayı ve mini oyunu tamamlayıp lisans kaptanı olarak güvenli eve ulaş.</li>
                     </ul>
                 `
             },
@@ -136,7 +138,8 @@ class UIService {
                         <li><b>Şüphe et:</b> Görsel, video, ses, kaynak veya duyuru gerçek görünüyor diye hemen inanma.</li>
                         <li><b>Doğrula:</b> Kaynağı kontrol et, başka güvenilir kanallardan karşılaştır ve gerekirse farklı bir yoldan kişiyi ara.</li>
                         <li><b>Güvenli davran:</b> Kişisel bilgi veya doğrulama kodu paylaşma; yapay zekâ kullandığını şeffafça belirt.</li>
-                        <li><b>Harita:</b> Her doğru karar bir yansıma körfezi parçasını tamamlar. 10 parçayı bitirince güvenli eve ulaşırsın.</li>
+                        <li><b>Mini Oyun:</b> Her doğru karardan sonra 3 gerçek ışık küresini (✦) topla, sahte yansımalardan (🎭) kaç!</li>
+                        <li><b>Harita:</b> Her doğru karar ve mini etap bir yansıma körfezi parçasını tamamlar. 10 parçayı bitirince güvenli eve ulaşırsın.</li>
                     </ul>
                 `
             }

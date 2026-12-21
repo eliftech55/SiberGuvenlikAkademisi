@@ -5,6 +5,7 @@ export class LicenseTypes extends QuizMapScene {
         super('LicenseTypes', {
             title: 'Hazine Adası: Lisans Türleri',
             badgeId: 'license_navigator',
+            miniGameMode: 'treasure_catch',
             chapterLabel: 'HAZİNE ADASI • ETİKETİ OKU',
             mapIcon: '🪙',
             homeIcon: '🏠',

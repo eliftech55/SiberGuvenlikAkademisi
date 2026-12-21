@@ -5,6 +5,7 @@ export class CyberBullying extends QuizMapScene {
         super('CyberBullying', {
             title: 'Mercan Resifi: Siber Zorbalık',
             badgeId: 'cyber_bullying_guardian',
+            miniGameMode: 'reef_dash',
             chapterLabel: 'MERCAN RESİFİ • DESTEK OL',
             mapIcon: '🪸',
             homeIcon: '🐚',
