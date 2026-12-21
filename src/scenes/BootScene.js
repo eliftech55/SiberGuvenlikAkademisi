@@ -46,6 +46,9 @@ export class BootScene extends Phaser.Scene {
             this.load.image(`hd_fish_${color}`, `assets/fishpack/fish_${color}.png`);
             this.load.image(`hd_fish_${color}_skeleton`, `assets/fishpack/fish_${color}_skeleton.png`);
         });
+        this.load.image('hd_fish_type_puffer', 'assets/fishpack/fish_puffer.svg');
+        this.load.image('hd_fish_type_angler', 'assets/fishpack/fish_angler.svg');
+        this.load.image('hd_fish_type_clown', 'assets/fishpack/fish_clown.svg');
 
         this.load.image('bg_main', 'assets/fishpack/bg_main.png');
         this.load.image('bg_cliffs', 'assets/fishpack/bg_cliffs.png');

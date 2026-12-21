@@ -37,7 +37,7 @@ export class CharacterCreationScene extends Phaser.Scene {
         this.glow = this.add.circle(previewX, previewY, 150, 0x00f2ff, 0.2);
         this.tweens.add({ targets: this.glow, scale: 1.15, alpha: 0.3, duration: 2000, yoyo: true, loop: -1 });
         
-        this.fishPreview = this.add.sprite(previewX, previewY, 'hd_fish_blue');
+        this.fishPreview = this.add.sprite(previewX, previewY, getFishTextureKey({ color: this.selectedColor, type: this.selectedType }));
         this.fishPreview.setDisplaySize(210, 210);
         this.fishAnimator = new CuteFishAnimator(this, this.fishPreview, { color: this.selectedColor, type: this.selectedType }, 210);
         
