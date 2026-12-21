@@ -31,42 +31,8 @@ export class CuteFishAnimator {
     }
 
     drawDecorations() {
-        const s = this.scale;
-        const type = this.fishData.type || 'standard';
-        const back = this.backDecor;
-        const front = this.frontDecor;
-        back.clear();
-        front.clear();
-
-        if (type === 'puffer') {
-            back.fillStyle(0xf8c84b, 0.95);
-            for (let i = 0; i < 11; i++) {
-                const angle = (Math.PI * 2 * i) / 11;
-                const x = Math.cos(angle) * 55 * s;
-                const y = Math.sin(angle) * 38 * s;
-                back.fillTriangle(x, y, x + Math.cos(angle + 0.22) * 15 * s, y + Math.sin(angle + 0.22) * 15 * s, x + Math.cos(angle - 0.22) * 15 * s, y + Math.sin(angle - 0.22) * 15 * s);
-            }
-            front.fillStyle(0xffa8bd, 0.9);
-            front.fillCircle(34 * s, 12 * s, 7 * s);
-            front.fillCircle(55 * s, 8 * s, 7 * s);
-        } else if (type === 'angler') {
-            front.lineStyle(Math.max(1, 3 * s), 0x253b59, 0.95);
-            front.beginPath();
-            front.moveTo(35 * s, -35 * s);
-            front.lineTo(46 * s, -68 * s);
-            front.strokePath();
-            front.fillStyle(0xf3ff00, 1);
-            front.fillCircle(47 * s, -70 * s, 8 * s);
-            front.fillStyle(0xffffff, 0.65);
-            front.fillCircle(44 * s, -73 * s, 3 * s);
-        } else if (type === 'clown') {
-            front.fillStyle(0xffffff, 0.72);
-            front.fillRoundedRect(-18 * s, -38 * s, 11 * s, 70 * s, 5 * s);
-            front.fillRoundedRect(18 * s, -37 * s, 10 * s, 70 * s, 5 * s);
-            front.fillStyle(0xffd34e, 1);
-            front.fillCircle(44 * s, -32 * s, 4 * s);
-        }
-
+        this.backDecor.clear();
+        this.frontDecor.clear();
     }
 
     update() {
