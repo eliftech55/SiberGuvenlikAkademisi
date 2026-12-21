@@ -13,9 +13,9 @@ const BODY_COLORS = {
 const getBodyColor = (color = 'blue') => BODY_COLORS[color] || BODY_COLORS.blue;
 
 export const getFishTextureKey = ({ color = 'blue', type = 'standard' } = {}) => {
-    if (type === 'puffer') return 'hd_fish_type_puffer';
-    if (type === 'angler') return 'hd_fish_type_angler';
-    if (type === 'clown') return 'hd_fish_type_clown';
+    // Keep the polished, color-shaded PNG body for every type. Type-specific
+    // silhouettes and details are drawn by CuteFishAnimator so tinting remains
+    // consistent with the original Cyber Fish palette.
     return type === 'skeleton' ? `hd_fish_${color}_skeleton` : `hd_fish_${color}`;
 };
 

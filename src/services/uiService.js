@@ -211,14 +211,9 @@ class UIService {
             grey: '#cbd5e1'
         };
 
-        const typeAssets = {
-            puffer: 'assets/fishpack/fish_puffer.svg',
-            angler: 'assets/fishpack/fish_angler.svg',
-            clown: 'assets/fishpack/fish_clown.svg'
-        };
-        const src = typeAssets[type] || (type === 'skeleton'
+        const src = type === 'skeleton'
             ? `assets/fishpack/fish_${color}_skeleton.png`
-            : `assets/fishpack/fish_${color}.png`);
+            : `assets/fishpack/fish_${color}.png`;
 
         if (previewImg) {
             previewImg.src = src;
