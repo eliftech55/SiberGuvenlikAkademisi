@@ -42,7 +42,6 @@ export function getRememberRules(lang = settingsService.getLang()) {
 export function renderRememberCardPreviewHTML(options = {}) {
     const { staticAvatar = false } = options;
     const lang = settingsService.getLang();
-    const settings = settingsService.get();
     const profile = getLocalProfile() || { codename: lang === 'en' ? 'Cadet' : 'Aday', xp: 0, badges: [], completedGames: [], metaData: { color: 'blue', type: 'standard' } };
     const rules = getRememberRules(lang);
     const earnedCount = ACADEMY_GAMES.filter((g) =>
@@ -60,9 +59,6 @@ export function renderRememberCardPreviewHTML(options = {}) {
     });
 
     const codenameText = profile.codename || (lang === 'en' ? 'Cyber Hero' : 'Siber Kahraman');
-    const studentText = settings.teamMode
-        ? `${settings.teamName} (${settings.player1Name} & ${settings.player2Name})`
-        : `@${codenameText}`;
 
     const mascotCheer = lang === 'en'
         ? `Hey ${codenameText}! Carry these 10 ocean superpowers everywhere online!`
@@ -85,7 +81,6 @@ export function renderRememberCardPreviewHTML(options = {}) {
                     <h3>${lang === 'en' ? '🛡️ DON\'T FORGET: 10 GOLDEN CYBER RULES' : '🛡️ BUNU UNUTMA: 10 ALTIN SİBER GÜVENLİK KURALI'}</h3>
                     <div class="remember-speech-pill">💬 ${mascotCheer}</div>
                     <div class="remember-meta-pill">
-                        <span>👤 ${studentText}</span>
                         <span>⭐ ${profile.xp || 0} XP</span>
                         <span>🏅 ${earnedCount}/${ACADEMY_GAMES.length} ${lang === 'en' ? 'Badges' : 'Rozet'}</span>
                     </div>
@@ -301,7 +296,6 @@ function drawCanvasFishAvatar(ctx, cx, cy, scale, type, palette) {
 
 export function downloadRememberCardPNG() {
     const lang = settingsService.getLang();
-    const settings = settingsService.get();
     const profile = getLocalProfile() || { codename: lang === 'en' ? 'Cadet' : 'Aday', xp: 0, badges: [], completedGames: [], metaData: { color: 'blue', type: 'standard' } };
     const rules = getRememberRules(lang);
     const earnedCount = ACADEMY_GAMES.filter((g) =>
@@ -377,9 +371,6 @@ export function downloadRememberCardPNG() {
         136
     );
 
-    const who = settings.teamMode
-        ? `${settings.teamName} (${settings.player1Name} & ${settings.player2Name})`
-        : `@${profile.codename || (lang === 'en' ? 'Cadet' : 'Aday')}`;
     const cheer = lang === 'en'
         ? `Hi ${profile.codename || 'Hero'}! Keep these 10 ocean safety superpowers with you!`
         : `Selam ${profile.codename || 'Kahraman'}! Bu 10 süper siber kural hep seninle olsun!`;
@@ -390,7 +381,7 @@ export function downloadRememberCardPNG() {
     const dateStr = new Date().toLocaleDateString(lang === 'en' ? 'en-US' : 'tr-TR');
     ctx.fillStyle = '#bae6fd';
     ctx.font = 'bold 19px "Segoe UI", Arial, sans-serif';
-    ctx.fillText(`👤 ${who}   |   ⭐ ${profile.xp || 0} XP   |   🏅 ${earnedCount}/${ACADEMY_GAMES.length}   |   📅 ${dateStr}`, 276, 224);
+    ctx.fillText(`⭐ ${profile.xp || 0} XP   |   🏅 ${earnedCount}/${ACADEMY_GAMES.length}   |   📅 ${dateStr}`, 276, 224);
 
     // 10 colorful rounded rule cards
     const colW = 532;

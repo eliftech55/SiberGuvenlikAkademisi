@@ -31,6 +31,8 @@ class SettingsService {
             return {
                 ...DEFAULT_SETTINGS,
                 ...parsed,
+                // Pair / Team mode always starts inactive (passive) until explicitly enabled
+                teamMode: false,
                 teamScores: {
                     ...DEFAULT_SETTINGS.teamScores,
                     ...(parsed.teamScores || {})

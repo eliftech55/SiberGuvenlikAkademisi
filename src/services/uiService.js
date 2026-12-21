@@ -203,7 +203,7 @@ class UIService {
         setTxt('btn-how-to-play', t('howToPlay'));
         setTxt('btn-glossary', t('glossaryBtn'));
         setTxt('btn-remember-card', t('rememberCardBtn'));
-        setTxt('btn-team-mode', t('teamBtn'));
+        setTxt('btn-team-mode', settingsService.isTeamMode() ? t('teamBtnActive') : t('teamBtnPassive'));
         setTxt('btn-manifest', t('manifestBtn'));
         setTxt('btn-a11y-settings', t('a11yBtn'));
         setTxt('btn-lang-toggle', t('langMenuBtn'));
@@ -454,6 +454,7 @@ class UIService {
                         return;
                     }
                     logout();
+                    settingsService.update({ teamMode: false });
                     // Clear UI overlay
                     const overlay = document.getElementById('ui-overlay');
                     if (overlay) overlay.innerHTML = '';
@@ -768,7 +769,17 @@ class UIService {
             });
         }
 
-        // Team Form
+        // Team Form & Live Toggle
+        const teamChk = document.getElementById('opt-team-mode');
+        if (teamChk) {
+            teamChk.onchange = (e) => {
+                const enabled = Boolean(e.target.checked);
+                settingsService.update({ teamMode: enabled });
+                this.renderTeamHud();
+                this.renderTeamModal();
+                settingsService.announce(enabled ? t('teamStatusActiveNote') : t('teamStatusPassiveNote'));
+            };
+        }
         const teamForm = document.getElementById('team-mode-form');
         [document.getElementById('inp-team-name'), document.getElementById('inp-player1-name'), document.getElementById('inp-player2-name')].forEach((inp) => {
             if (!inp) return;
@@ -1358,10 +1369,13 @@ class UIService {
         const tn = document.getElementById('inp-team-name');
         const p1 = document.getElementById('inp-player1-name');
         const p2 = document.getElementById('inp-player2-name');
-        if (chk) chk.checked = Boolean(s.teamMode);
-        if (tn) tn.value = s.teamName || '';
-        if (p1) p1.value = s.player1Name || '';
-        if (p2) p2.value = s.player2Name || '';
+        const resetBtn = document.getElementById('btn-team-reset');
+        const active = Boolean(s.teamMode);
+        if (chk) chk.checked = active;
+        if (tn) { tn.value = s.teamName || ''; tn.disabled = !active; }
+        if (p1) { p1.value = s.player1Name || ''; p1.disabled = !active; }
+        if (p2) { p2.value = s.player2Name || ''; p2.disabled = !active; }
+        if (resetBtn) { resetBtn.disabled = !active; resetBtn.style.opacity = active ? '1' : '0.45'; }
         this.renderTeamSummaryBox();
     }
 
@@ -1370,8 +1384,13 @@ class UIService {
         if (!box) return;
         const s = settingsService.get();
         const lang = settingsService.getLang();
+        if (!s.teamMode) {
+            box.innerHTML = `<span style="color:#cbd5e1;">⏸️ ${t('teamStatusPassiveNote')}</span>`;
+            return;
+        }
         const total = (s.teamScores?.p1 || 0) + (s.teamScores?.p2 || 0);
         box.innerHTML = `
+            <strong style="color:#4ade80;">✅ ${t('teamStatusActiveNote')}</strong><br>
             <strong>${t('teamHudScore')} ${total}</strong><br>
             <span>${s.player1Name}: ${s.teamScores?.p1 || 0} ${lang === 'en' ? 'pts' : 'puan'} (${s.teamScores?.p1Correct || 0}✓) &nbsp;|&nbsp; ${s.player2Name}: ${s.teamScores?.p2 || 0} ${lang === 'en' ? 'pts' : 'puan'} (${s.teamScores?.p2Correct || 0}✓)</span>
         `;
