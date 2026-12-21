@@ -1,4 +1,5 @@
 import { MiniGameScene } from './MiniGameScene';
+import { settingsService } from '../../services/settingsService';
 
 export class TreasurePassword extends MiniGameScene {
     constructor() {
@@ -14,7 +15,7 @@ export class TreasurePassword extends MiniGameScene {
     }
 
     create() {
-        this.createBaseUI('Hazine Şifresi');
+        this.createBaseUI(settingsService.getLang() === 'en' ? 'Treasure Password' : 'Hazine Şifresi');
         const { width, height } = this.cameras.main;
 
         // Create a Dynamic Glow Texture (No more squares!)
@@ -287,12 +288,16 @@ export class TreasurePassword extends MiniGameScene {
         this.updateScore(100);
         this.sound.play('sfx_correct');
 
-        this.showGuideMessage(`Harika! ${chest.getData('item')} artık güvende.`);
+        const isEn = settingsService.getLang() === 'en';
+        this.showGuideMessage(isEn ? `Awesome! ${chest.getData('item')} is now safe.` : `Harika! ${chest.getData('item')} artık güvende.`);
 
         if (this.chestsLocked >= this.totalChests) {
             this.time.delayedCall(1500, () => {
                 this.handleWin('password_warden');
             });
+        } else if (settingsService.isTeamMode()) {
+            const nextPlayer = settingsService.switchTurn();
+            settingsService.announce(isEn ? `Turn: ${nextPlayer}` : `Sıra: ${nextPlayer}`);
         }
     }
 

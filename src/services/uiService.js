@@ -5,6 +5,12 @@ import { ACADEMY_GAMES, computeActivitySuccess } from '../config/academyCatalog.
 import { buildFishSVG, FISH_COLOR_PALETTES, FISH_TYPES, normalizeFishColor, normalizeFishType } from './fishSvgBuilder.js';
 import { openTeacherPanel } from './teacherPanelService.js';
 import { getLocalTeacher, teacherLogout } from './teacherService.js';
+import { settingsService } from './settingsService.js';
+import { t, getInstructionsMap, GAME_EN_META } from './i18nService.js';
+import { accessibilityService } from './accessibilityService.js';
+import { annotateGlossaryHTML } from '../config/glossaryData.js';
+import { ASSET_MANIFEST_ENTRIES } from '../config/assetManifest.js';
+import { renderRememberCardPreviewHTML, downloadRememberCardPNG, printRememberCard, getRememberRules } from './summaryCardService.js';
 
 class UIService {
     constructor() {
@@ -148,10 +154,104 @@ class UIService {
 
     init() {
         console.log("UIService: Global UI Initialized");
+        this.manifestFilter = 'all';
         this.setupEventListeners();
+        this.applyLocale();
         this.updateHeader();
+        this.renderTeamHud();
         window.addEventListener('teacher-auth-changed', () => this.updateHeader());
+        window.addEventListener('caq-settings-changed', () => {
+            this.applyLocale();
+            this.updateHeader();
+            this.renderTeamHud();
+            if (this.isProfileOpen) {
+                const prof = getLocalProfile();
+                this.renderReportCard(prof);
+                this.renderBadgesPanel(prof);
+                this.renderLeaderboard();
+            }
+            if (document.getElementById('a11y-modal')?.style.display === 'flex') this.populateAccessibilityModal();
+            if (document.getElementById('manifest-modal')?.style.display === 'flex') this.renderManifestTable();
+            if (document.getElementById('remember-modal')?.style.display === 'flex') this.renderRememberCardModal();
+            if (document.getElementById('glossary-modal')?.style.display === 'flex') this.renderGlossaryModal();
+            if (document.getElementById('team-modal')?.style.display === 'flex') this.renderTeamModal();
+            if (document.getElementById('keyboard-launcher-modal')?.style.display === 'flex') this.renderKeyboardLauncher();
+        });
+        window.addEventListener('caq-team-updated', () => {
+            this.renderTeamHud();
+            if (document.getElementById('team-modal')?.style.display === 'flex') this.renderTeamSummaryBox();
+        });
         audioService.syncUI();
+    }
+
+    applyLocale() {
+        const lang = settingsService.getLang();
+        document.title = t('appTitle');
+        const setTxt = (id, text) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        };
+        setTxt('skip-to-main', t('skipToMain'));
+        setTxt('header-student-label', t('studentLabel'));
+        setTxt('header-xp-label', t('xpLabel'));
+        setTxt('header-main-title', t('bannerTitle'));
+        setTxt('btn-back-to-campus', t('backToCampus'));
+        setTxt('btn-keyboard-launcher', lang === 'en' ? '⌨️ ACTIVITIES' : '⌨️ ETKİNLİKLER');
+        setTxt('btn-how-to-play', t('howToPlay'));
+        setTxt('btn-glossary', t('glossaryBtn'));
+        setTxt('btn-remember-card', t('rememberCardBtn'));
+        setTxt('btn-team-mode', t('teamBtn'));
+        setTxt('btn-manifest', t('manifestBtn'));
+        setTxt('btn-a11y-settings', t('a11yBtn'));
+        setTxt('btn-lang-toggle', lang === 'en' ? '🌐 EN' : '🌐 TR');
+        setTxt('btn-teacher-panel', t('teacherPanelBtn'));
+        setTxt('btn-teacher-guide', t('teacherGuideBtn'));
+        setTxt('btn-logout', t('logoutBtn'));
+
+        const langBtn = document.getElementById('btn-lang-toggle');
+        if (langBtn) langBtn.title = t('langToggleTitle');
+
+        const profileModalTitle = document.getElementById('profile-modal-title');
+        if (profileModalTitle) profileModalTitle.textContent = t('modalTitleProfile');
+        setTxt('btn-open-remember-from-report', t('rememberBannerBtn'));
+
+        const tabMap = { report: t('tabReport'), badges: t('tabBadges'), leaderboard: t('tabLeaderboard') };
+        document.querySelectorAll('.profile-tab-btn').forEach((btn) => {
+            const key = btn.getAttribute('data-tab');
+            if (tabMap[key]) btn.textContent = tabMap[key];
+        });
+
+        const gameSelect = document.getElementById('cb-game');
+        if (gameSelect) {
+            const prev = gameSelect.value;
+            gameSelect.innerHTML = ACADEMY_GAMES.map((g) => {
+                const label = lang === 'en' && GAME_EN_META[g.scene] ? GAME_EN_META[g.scene].name : g.name;
+                return `<option value="${g.scene}">${label}</option>`;
+            }).join('');
+            if (prev) gameSelect.value = prev;
+        }
+
+        const closeInstFooter = document.querySelector('#instruction-modal .close-btn-footer');
+        if (closeInstFooter) closeInstFooter.textContent = t('understandStart');
+    }
+
+    renderTeamHud() {
+        const bar = document.getElementById('team-hud-bar');
+        if (!bar) return;
+        const s = settingsService.get();
+        if (!s.teamMode) {
+            bar.style.display = 'none';
+            return;
+        }
+        bar.style.display = 'flex';
+        const turnEl = document.getElementById('team-hud-turn');
+        const nameEl = document.getElementById('team-hud-name');
+        const scoresEl = document.getElementById('team-hud-scores');
+        const switchBtn = document.getElementById('btn-team-switch-turn');
+        if (nameEl) nameEl.textContent = `👥 ${s.teamName || (settingsService.getLang() === 'en' ? 'Cyber Team' : 'Siber Takım')}`;
+        if (turnEl) turnEl.textContent = `${t('teamTurnPrefix')} ${settingsService.getActivePlayerName()}`;
+        if (scoresEl) scoresEl.textContent = `${s.player1Name}: ${s.teamScores?.p1 || 0} (${s.teamScores?.p1Correct || 0}✓) | ${s.player2Name}: ${s.teamScores?.p2 || 0} (${s.teamScores?.p2Correct || 0}✓)`;
+        if (switchBtn) switchBtn.textContent = t('teamSwitchTurnBtn');
     }
 
     setCurrentScene(sceneKey) {
@@ -160,6 +260,21 @@ class UIService {
         if (backBtn) {
             const menuScenes = ['HubScene', 'LoginScene', 'CharacterCreationScene'];
             backBtn.style.display = menuScenes.includes(sceneKey) ? 'none' : 'block';
+        }
+
+        const kbBtn = document.getElementById('btn-keyboard-launcher');
+        if (kbBtn) {
+            const loggedInMenuScenes = ['LoginScene', 'CharacterCreationScene'];
+            kbBtn.style.display = loggedInMenuScenes.includes(sceneKey) ? 'none' : '';
+        }
+
+        const container = document.getElementById('game-container');
+        if (container) {
+            const lang = settingsService.getLang();
+            const enName = GAME_EN_META[sceneKey]?.name;
+            const trName = ACADEMY_GAMES.find(g => g.scene === sceneKey)?.name;
+            const label = (lang === 'en' ? enName : trName) || t('appTitle');
+            container.setAttribute('aria-label', `${label} — ${lang === 'en' ? 'Game Area' : 'Oyun Alanı'}`);
         }
 
         const profileTrigger = document.getElementById('profile-trigger');
@@ -197,10 +312,16 @@ class UIService {
         const type = normalizeFishType(fishData?.type);
         const palette = FISH_COLOR_PALETTES[color];
 
-        const typeLabels = {
-            ...Object.fromEntries(FISH_TYPES.map((t) => [t.id, t.label])),
-            skeleton: 'İskelet'
-        };
+        const colorLabels = settingsService.getLang() === 'en'
+            ? { blue: 'Blue', green: 'Green', orange: 'Orange', pink: 'Pink', red: 'Red', brown: 'Brown', grey: 'Grey' }
+            : { blue: 'Mavi', green: 'Yeşil', orange: 'Turuncu', pink: 'Pembe', red: 'Kırmızı', brown: 'Kahverengi', grey: 'Gri' };
+
+        const typeLabels = settingsService.getLang() === 'en'
+            ? { standard: 'Cyber Fish', puffer: 'Pufferfish', angler: 'Anglerfish', clown: 'Clownfish', skeleton: 'Skeleton' }
+            : {
+                ...Object.fromEntries(FISH_TYPES.map((tItem) => [tItem.id, tItem.label])),
+                skeleton: 'İskelet'
+            };
 
         if (previewEl) {
             previewEl.innerHTML = buildFishSVG({
@@ -214,8 +335,9 @@ class UIService {
             previewEl.style.filter = `drop-shadow(0 12px 18px ${palette.glow}66)`;
         }
         if (previewLabel) {
-            const typeText = typeLabels[type] || 'Siber Balık';
-            previewLabel.innerText = `${palette.label} · ${typeText}`;
+            const typeText = typeLabels[type] || (settingsService.getLang() === 'en' ? 'Cyber Fish' : 'Siber Balık');
+            const colorText = (colorLabels && colorLabels[color]) || palette.label;
+            previewLabel.innerText = `${colorText} · ${typeText}`;
         }
     }
 
@@ -299,7 +421,7 @@ class UIService {
         const btnLogout = document.getElementById('btn-logout');
         if (btnLogout) {
             btnLogout.onclick = () => {
-                if (confirm("Oturumu kapatıp karakter seçim ekranına dönmek istediğinize emin misiniz?")) {
+                if (confirm(t('logoutConfirm'))) {
                     if (getLocalTeacher()?.uid) {
                         exitTeacherTestMode();
                         teacherLogout();
@@ -325,13 +447,15 @@ class UIService {
         if (teacherPanelBtn) teacherPanelBtn.onclick = () => openTeacherPanel();
 
         const instModal = document.getElementById('instruction-modal');
+        const closeInstructionsModal = () => {
+            speechService.stop();
+            instModal.style.display = 'none';
+            this.isInstructionsOpen = false;
+            this.toggleGamePause(false);
+            accessibilityService.closeModal(instModal);
+        };
         document.querySelectorAll('#instruction-modal .close-modal, #instruction-modal .close-btn-footer').forEach(btn => {
-            btn.onclick = () => {
-                speechService.stop();
-                instModal.style.display = 'none';
-                this.isInstructionsOpen = false;
-                this.toggleGamePause(false);
-            };
+            btn.onclick = closeInstructionsModal;
         });
 
         const teacherGuideModal = document.getElementById('teacher-guide-modal');
@@ -339,30 +463,235 @@ class UIService {
         if (teacherGuideBtn && teacherGuideModal) {
             teacherGuideBtn.onclick = () => this.showTeacherGuide();
         }
+        const closeTeacherGuideModal = () => {
+            teacherGuideModal.style.display = 'none';
+            this.isTeacherGuideOpen = false;
+            this.toggleGamePause(false);
+            accessibilityService.closeModal(teacherGuideModal);
+        };
         document.querySelectorAll('.close-teacher-guide').forEach(btn => {
-            btn.onclick = () => {
-                teacherGuideModal.style.display = 'none';
-                this.isTeacherGuideOpen = false;
-                this.toggleGamePause(false);
-            };
+            btn.onclick = closeTeacherGuideModal;
         });
 
-        // Global Profile Trigger
+        // Global Profile Trigger (mouse + Enter/Space keyboard access)
         const profileTrigger = document.getElementById('profile-trigger');
         if (profileTrigger) {
             profileTrigger.onclick = () => this.showProfile();
+            profileTrigger.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.showProfile();
+                }
+            });
         }
 
         // Profile Modal Close
         const profModal = document.getElementById('profile-modal');
+        const closeProfileModal = () => {
+            speechService.stop();
+            profModal.style.display = 'none';
+            this.isProfileOpen = false;
+            this.toggleGamePause(false);
+            accessibilityService.closeModal(profModal);
+        };
         document.querySelectorAll('.close-profile-modal').forEach(btn => {
-            btn.onclick = () => {
-                speechService.stop();
-                profModal.style.display = 'none';
+            btn.onclick = closeProfileModal;
+        });
+
+        // Language Quick Toggle
+        const langToggleBtn = document.getElementById('btn-lang-toggle');
+        if (langToggleBtn) {
+            langToggleBtn.onclick = () => {
+                const next = settingsService.toggleLang();
+                settingsService.announce(next.lang === 'en' ? 'Language switched to English' : 'Dil Türkçe olarak değiştirildi');
+            };
+        }
+
+        // Open Remember Card directly from Report Card tab
+        const rememberFromReportBtn = document.getElementById('btn-open-remember-from-report');
+        if (rememberFromReportBtn) {
+            rememberFromReportBtn.onclick = () => {
+                if (profModal) profModal.style.display = 'none';
                 this.isProfileOpen = false;
+                this.showRememberCardModal();
+            };
+        }
+
+        // Team HUD switch turn button
+        const teamSwitchHudBtn = document.getElementById('btn-team-switch-turn');
+        if (teamSwitchHudBtn) {
+            teamSwitchHudBtn.onclick = () => {
+                settingsService.switchTurn();
+                settingsService.announce(`${t('teamTurnPrefix')} ${settingsService.getActivePlayerName()}`);
+            };
+        }
+
+        // Header Buttons for Accessibility, Manifest, Remember Card, Glossary, Team Mode, Keyboard Launcher
+        const wireSimpleModal = (btnId, modalId, onOpen) => {
+            const btn = document.getElementById(btnId);
+            const modal = document.getElementById(modalId);
+            if (!btn || !modal) return;
+            const closeFn = () => {
+                speechService.stop();
+                modal.style.display = 'none';
                 this.toggleGamePause(false);
+                accessibilityService.closeModal(modal);
+            };
+            btn.onclick = () => {
+                onOpen(modal, closeFn);
+            };
+            modal.querySelectorAll('.a11y-modal-close, .close-modal').forEach((closeBtn) => {
+                closeBtn.onclick = closeFn;
+            });
+        };
+
+        wireSimpleModal('btn-a11y-settings', 'a11y-modal', (modal, closeFn) => {
+            this.populateAccessibilityModal();
+            modal.style.display = 'flex';
+            this.toggleGamePause(true);
+            accessibilityService.openModal(modal, closeFn);
+        });
+
+        wireSimpleModal('btn-manifest', 'manifest-modal', (modal, closeFn) => {
+            this.renderManifestModal();
+            modal.style.display = 'flex';
+            this.toggleGamePause(true);
+            accessibilityService.openModal(modal, closeFn);
+        });
+
+        wireSimpleModal('btn-remember-card', 'remember-modal', (modal, closeFn) => {
+            this.renderRememberCardModal();
+            modal.style.display = 'flex';
+            this.toggleGamePause(true);
+            accessibilityService.openModal(modal, closeFn);
+        });
+
+        wireSimpleModal('btn-glossary', 'glossary-modal', (modal, closeFn) => {
+            this.renderGlossaryModal();
+            modal.style.display = 'flex';
+            this.toggleGamePause(true);
+            accessibilityService.openModal(modal, closeFn);
+        });
+
+        wireSimpleModal('btn-team-mode', 'team-modal', (modal, closeFn) => {
+            this.renderTeamModal();
+            modal.style.display = 'flex';
+            this.toggleGamePause(true);
+            accessibilityService.openModal(modal, closeFn);
+        });
+
+        wireSimpleModal('btn-keyboard-launcher', 'keyboard-launcher-modal', (modal, closeFn) => {
+            this.renderKeyboardLauncher(closeFn);
+            modal.style.display = 'flex';
+            this.toggleGamePause(true);
+            accessibilityService.openModal(modal, closeFn);
+        });
+
+        // Keyboard shortcut Alt+G for Keyboard Launcher
+        document.addEventListener('keydown', (e) => {
+            if (e.altKey && (e.key === 'g' || e.key === 'G')) {
+                e.preventDefault();
+                document.getElementById('btn-keyboard-launcher')?.click();
+            }
+        });
+
+        // Accessibility Modal Controls
+        const hcChk = document.getElementById('opt-high-contrast');
+        if (hcChk) {
+            hcChk.onchange = (e) => settingsService.update({ highContrast: e.target.checked });
+        }
+        const fontSel = document.getElementById('opt-font-scale');
+        if (fontSel) {
+            fontSel.onchange = (e) => settingsService.update({ fontScale: e.target.value });
+        }
+        const lowGfxChk = document.getElementById('opt-low-graphics');
+        if (lowGfxChk) {
+            lowGfxChk.onchange = (e) => settingsService.update({ lowGraphics: e.target.checked });
+        }
+        const langSel = document.getElementById('opt-lang-select');
+        if (langSel) {
+            langSel.onchange = (e) => settingsService.setLang(e.target.value);
+        }
+
+        // Manifest Search & Filter
+        document.querySelectorAll('.manifest-filter-btn').forEach((btn) => {
+            btn.onclick = () => {
+                this.manifestFilter = btn.getAttribute('data-filter') || 'all';
+                document.querySelectorAll('.manifest-filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
+                this.renderManifestTable();
             };
         });
+        const manifestSearch = document.getElementById('manifest-search');
+        if (manifestSearch) {
+            const stop = (e) => e.stopPropagation();
+            manifestSearch.addEventListener('keydown', stop);
+            manifestSearch.addEventListener('keyup', stop);
+            manifestSearch.addEventListener('input', () => this.renderManifestTable());
+        }
+        const manifestDownloadBtn = document.getElementById('btn-download-manifest-json');
+        if (manifestDownloadBtn) {
+            manifestDownloadBtn.onclick = () => {
+                const blob = new Blob([JSON.stringify(ASSET_MANIFEST_ENTRIES, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'cyber-academy-asset-manifest.json';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+            };
+        }
+
+        // Summary Card Download & Print
+        const rememberPngBtn = document.getElementById('btn-remember-download-png');
+        if (rememberPngBtn) rememberPngBtn.onclick = () => downloadRememberCardPNG();
+        const rememberPrintBtn = document.getElementById('btn-remember-print');
+        if (rememberPrintBtn) rememberPrintBtn.onclick = () => printRememberCard();
+
+        // Glossary Search
+        const glossarySearch = document.getElementById('glossary-search');
+        if (glossarySearch) {
+            const stop = (e) => e.stopPropagation();
+            glossarySearch.addEventListener('keydown', stop);
+            glossarySearch.addEventListener('keyup', stop);
+            glossarySearch.addEventListener('input', () => {
+                const grid = document.getElementById('glossary-grid');
+                if (grid) grid.innerHTML = accessibilityService.renderGlossaryCardsHTML(glossarySearch.value);
+            });
+        }
+
+        // Team Form
+        const teamForm = document.getElementById('team-mode-form');
+        [document.getElementById('inp-team-name'), document.getElementById('inp-player1-name'), document.getElementById('inp-player2-name')].forEach((inp) => {
+            if (!inp) return;
+            const stop = (e) => e.stopPropagation();
+            inp.addEventListener('keydown', stop);
+            inp.addEventListener('keyup', stop);
+            inp.addEventListener('keypress', stop);
+        });
+        if (teamForm) {
+            teamForm.onsubmit = (e) => {
+                e.preventDefault();
+                const enabled = Boolean(document.getElementById('opt-team-mode')?.checked);
+                const teamName = document.getElementById('inp-team-name')?.value || '';
+                const player1Name = document.getElementById('inp-player1-name')?.value || '';
+                const player2Name = document.getElementById('inp-player2-name')?.value || '';
+                settingsService.update({ teamMode: enabled });
+                settingsService.setTeamNames({ teamName, player1Name, player2Name });
+                this.renderTeamHud();
+                this.renderTeamSummaryBox();
+                settingsService.announce(enabled ? `${t('teamTitle')} active` : 'Solo mode active');
+            };
+        }
+        const teamResetBtn = document.getElementById('btn-team-reset');
+        if (teamResetBtn) {
+            teamResetBtn.onclick = () => {
+                settingsService.resetTeamScores();
+                this.renderTeamHud();
+                this.renderTeamSummaryBox();
+            };
+        }
 
         // Profile Modal Tabs (Akademi Karnesi / Rozetler / Liderlik)
         document.querySelectorAll('.profile-tab-btn').forEach(tabBtn => {
@@ -446,7 +775,9 @@ class UIService {
 
     switchProfileTab(tabKey) {
         document.querySelectorAll('.profile-tab-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey);
+            const active = btn.getAttribute('data-tab') === tabKey;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
         });
         document.querySelectorAll('.profile-tab-panel').forEach(panel => {
             panel.classList.toggle('active', panel.id === `tab-panel-${tabKey}`);
@@ -458,6 +789,7 @@ class UIService {
         const listEl = document.getElementById('report-activities-list');
         if (!summaryEl || !listEl) return;
 
+        const lang = settingsService.getLang();
         const rows = ACADEMY_GAMES.map(game => ({
             game,
             stats: computeActivitySuccess(profile, game)
@@ -481,50 +813,55 @@ class UIService {
 
         summaryEl.innerHTML = `
             <div class="report-stat-card">
-                <div class="report-stat-label">Öğrenci</div>
-                <div class="report-stat-value">${profile?.codename || 'Aday'}</div>
+                <div class="report-stat-label">${t('statStudent')}</div>
+                <div class="report-stat-value">${profile?.codename || t('guestName')}</div>
             </div>
             <div class="report-stat-card">
-                <div class="report-stat-label">Tamamlanan Etkinlik</div>
+                <div class="report-stat-label">${t('statCompleted')}</div>
                 <div class="report-stat-value">${completedCount} / ${ACADEMY_GAMES.length}</div>
             </div>
             <div class="report-stat-card">
-                <div class="report-stat-label">Başarı Ortalaması</div>
+                <div class="report-stat-label">${t('statAvgSuccess')}</div>
                 <div class="report-stat-value">%${avgSuccess}</div>
             </div>
             <div class="report-stat-card">
-                <div class="report-stat-label">Kazanılan Rozet</div>
+                <div class="report-stat-label">${t('statBadges')}</div>
                 <div class="report-stat-value">${earnedOfficialBadges + earnedCustomBadges} / ${totalBadges}</div>
             </div>
         `;
 
         listEl.innerHTML = rows.map(({ game, stats }) => {
+            const enMeta = GAME_EN_META[game.scene];
+            const gameName = lang === 'en' && enMeta ? enMeta.name : game.name;
+            const outcome = lang === 'en' && enMeta ? enMeta.learningOutcome : game.learningOutcome;
+            const badgeName = lang === 'en' && enMeta ? enMeta.badgeName : game.badgeName;
+
             const pct = stats.successPercent ?? (stats.isCompleted ? 100 : 0);
             const pctLabel = stats.isCompleted
-                ? (stats.successPercent !== null ? `%${stats.successPercent} Başarı` : 'Tamamlandı')
-                : '%0 (Henüz Oynanmadı)';
+                ? (stats.successPercent !== null ? `%${stats.successPercent} ${t('successSuffix')}` : t('completedLabel'))
+                : t('notPlayedLabel');
             const scoreLabel = stats.isCompleted
                 ? (stats.bestRun !== null
-                    ? `En İyi: ${stats.bestRun}/${game.maxScore} · Toplanan: ${stats.totalCollected ?? stats.bestRun} Puan (${stats.playCount}x)`
-                    : 'Önceki oturumda tamamlandı (tekrar oynayarak puanı kaydet)')
-                : `Hedef Puan: ${game.maxScore}`;
+                    ? t('bestScoreSummary', { best: stats.bestRun, max: game.maxScore, total: stats.totalCollected ?? stats.bestRun, count: stats.playCount })
+                    : t('prevSessionCompleted'))
+                : `${t('targetScoreLabel')} ${game.maxScore}`;
 
             return `
                 <div class="report-activity-card ${stats.isCompleted ? 'completed' : ''}">
                     <div class="report-activity-header">
-                        <span class="report-activity-title">${game.badgeIcon} ${game.name}</span>
+                        <span class="report-activity-title">${game.badgeIcon} ${gameName}</span>
                         <span class="report-status-pill ${stats.isCompleted ? 'done' : 'pending'}">${pctLabel}</span>
                     </div>
                     <div class="report-outcome-text" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
-                        <span><b style="color: #00f2ff;">Kazanım:</b> ${game.learningOutcome}</span>
-                        ${earButtonHTML(`${game.name}. Kazanım: ${game.learningOutcome}`, { title: 'Kazanımı sesli dinle' })}
+                        <span><b style="color: #00f2ff;">${t('outcomePrefix')}</b> ${annotateGlossaryHTML(outcome)}</span>
+                        ${earButtonHTML(`${gameName}. ${t('outcomePrefix')} ${outcome}`, { title: lang === 'en' ? 'Listen to learning outcome' : 'Kazanımı sesli dinle' })}
                     </div>
                     <div class="report-progress-track">
                         <div class="report-progress-fill" style="width: ${stats.isCompleted ? pct : 0}%;"></div>
                     </div>
                     <div class="report-metrics-row">
                         <span>${scoreLabel}</span>
-                        <span>${stats.isCompleted ? `🏅 Rozet Kazanıldı: <b>${game.badgeName}</b>` : `🔒 Beklenen Rozet: ${game.badgeName}`}</span>
+                        <span>${stats.isCompleted ? `${t('badgeEarnedText')} <b>${badgeName}</b>` : `${t('badgeLockedText')} ${badgeName}`}</span>
                     </div>
                 </div>
             `;
@@ -535,7 +872,19 @@ class UIService {
         const grid = document.getElementById('badges-grid');
         if (!grid) return;
 
+        const lang = settingsService.getLang();
+        const headingEl = document.querySelector('#tab-panel-badges h3');
+        const descEl = document.querySelector('#tab-panel-badges .badges-toolbar p');
+        const addBtnEl = document.getElementById('btn-toggle-badge-form');
+        if (headingEl) headingEl.textContent = t('badgesHeading');
+        if (descEl) descEl.textContent = t('badgesDesc');
+        if (addBtnEl) addBtnEl.textContent = t('createCustomBadge');
+
         const officialCards = ACADEMY_GAMES.map(game => {
+            const enMeta = GAME_EN_META[game.scene];
+            const gameName = lang === 'en' && enMeta ? enMeta.name : game.name;
+            const badgeName = lang === 'en' && enMeta ? enMeta.badgeName : game.badgeName;
+            const badgeSkill = lang === 'en' && enMeta ? enMeta.badgeSkill : game.badgeSkill;
             const isUnlocked = Boolean(
                 profile?.badges?.includes(game.badgeId) ||
                 profile?.completedGames?.includes(game.scene)
@@ -546,17 +895,17 @@ class UIService {
                     <div class="badge-card-top">
                         <div class="badge-icon-circle">${game.badgeIcon}</div>
                         <div>
-                            <div style="font-weight: 800; font-size: 15px; color: ${isUnlocked ? '#f3ff00' : '#cbd5e1'};">${game.badgeName}</div>
-                            <div style="font-size: 12px; color: #94a3b8;">Etkinlik: ${game.name}</div>
+                            <div style="font-weight: 800; font-size: 15px; color: ${isUnlocked ? '#f3ff00' : '#cbd5e1'};">${badgeName}</div>
+                            <div style="font-size: 12px; color: #94a3b8;">${gameName}</div>
                         </div>
                     </div>
-                    <span class="badge-status-tag">${isUnlocked ? '✨ KAZANILDI' : '🔒 KİLİTLİ'}</span>
+                    <span class="badge-status-tag">${isUnlocked ? t('badgeUnlockedTag') : t('badgeLockedTag')}</span>
                     <div class="badge-skill-box" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
                         <div>
-                            <b style="color: ${isUnlocked ? '#00f2ff' : '#94a3b8'};">${isUnlocked ? 'Kazanılan Beceri:' : 'Kazanmak İçin Gereken Beceri:'}</b><br>
-                            ${game.badgeSkill}
+                            <b style="color: ${isUnlocked ? '#00f2ff' : '#94a3b8'};">${isUnlocked ? t('badgeEarnedSkillHeading') : t('badgeNeededSkillHeading')}</b><br>
+                            ${badgeSkill}
                         </div>
-                        ${earButtonHTML(`${game.badgeName}. ${game.badgeSkill}`, { title: 'Rozet açıklamasını dinle' })}
+                        ${earButtonHTML(`${badgeName}. ${badgeSkill}`, { title: lang === 'en' ? 'Listen to badge description' : 'Rozet açıklamasını dinle' })}
                     </div>
                 </div>
             `;
@@ -564,25 +913,26 @@ class UIService {
 
         const customCards = (profile?.customBadges || []).map(cb => {
             const game = ACADEMY_GAMES.find(g => g.scene === cb.gameScene);
+            const gameName = game ? (lang === 'en' && GAME_EN_META[game.scene] ? GAME_EN_META[game.scene].name : game.name) : cb.gameScene;
             const isUnlocked = Boolean(profile?.completedGames?.includes(cb.gameScene));
 
             return `
                 <div class="badge-card ${isUnlocked ? 'unlocked' : 'locked'}" data-custom-badge-id="${cb.id}">
-                    <button type="button" class="badge-delete-btn" data-delete-badge="${cb.id}" title="Özel rozeti sil">✕</button>
+                    <button type="button" class="badge-delete-btn" data-delete-badge="${cb.id}" title="${lang === 'en' ? 'Delete custom badge' : 'Özel rozeti sil'}">✕</button>
                     <div class="badge-card-top">
                         <div class="badge-icon-circle">${cb.icon || '🏅'}</div>
                         <div>
                             <div style="font-weight: 800; font-size: 15px; color: ${isUnlocked ? '#f3ff00' : '#cbd5e1'};">${cb.name}</div>
-                            <div style="font-size: 12px; color: #94a3b8;">Özel Rozet · ${game ? game.name : cb.gameScene}</div>
+                            <div style="font-size: 12px; color: #94a3b8;">${gameName}</div>
                         </div>
                     </div>
-                    <span class="badge-status-tag">${isUnlocked ? '✨ KAZANILDI' : '🔒 KİLİTLİ'}</span>
+                    <span class="badge-status-tag">${isUnlocked ? t('badgeUnlockedTag') : t('badgeLockedTag')}</span>
                     <div class="badge-skill-box" style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
                         <div>
-                            <b style="color: ${isUnlocked ? '#00f2ff' : '#94a3b8'};">${isUnlocked ? 'Kazanılan Beceri:' : 'Kazanmak İçin Gereken Beceri:'}</b><br>
+                            <b style="color: ${isUnlocked ? '#00f2ff' : '#94a3b8'};">${isUnlocked ? t('badgeEarnedSkillHeading') : t('badgeNeededSkillHeading')}</b><br>
                             ${cb.skill}
                         </div>
-                        ${earButtonHTML(`${cb.name}. ${cb.skill}`, { title: 'Rozet açıklamasını dinle' })}
+                        ${earButtonHTML(`${cb.name}. ${cb.skill}`, { title: lang === 'en' ? 'Listen to badge description' : 'Rozet açıklamasını dinle' })}
                     </div>
                 </div>
             `;
@@ -616,6 +966,13 @@ class UIService {
         modal.style.display = 'flex';
         this.isProfileOpen = true;
         this.toggleGamePause(true);
+        accessibilityService.openModal(modal, () => {
+            speechService.stop();
+            modal.style.display = 'none';
+            this.isProfileOpen = false;
+            this.toggleGamePause(false);
+            accessibilityService.closeModal(modal);
+        });
 
         const lbBox = document.getElementById('leaderboard-list-box');
         if (lbBox) {
@@ -677,10 +1034,13 @@ class UIService {
         const titleEl = document.getElementById('inst-title');
         const bodyEl = document.getElementById('inst-body');
         const ttsBtn = document.getElementById('btn-inst-tts');
-        const info = this.instructions[this.currentScene] || this.instructions['HubScene'];
+        const lang = settingsService.getLang();
+        const localized = getInstructionsMap(lang);
+        const map = localized || this.instructions;
+        const info = map[this.currentScene] || map['HubScene'];
         
         if (titleEl) titleEl.innerText = info.title;
-        if (bodyEl) bodyEl.innerHTML = info.body;
+        if (bodyEl) bodyEl.innerHTML = annotateGlossaryHTML(info.body);
         if (ttsBtn) {
             const plainBody = bodyEl ? (bodyEl.innerText || bodyEl.textContent || '') : '';
             ttsBtn.setAttribute('data-tts', `${info.title}. ${plainBody}`);
@@ -690,6 +1050,13 @@ class UIService {
             modal.style.display = 'flex';
             this.isInstructionsOpen = true;
             this.toggleGamePause(true);
+            accessibilityService.openModal(modal, () => {
+                speechService.stop();
+                modal.style.display = 'none';
+                this.isInstructionsOpen = false;
+                this.toggleGamePause(false);
+                accessibilityService.closeModal(modal);
+            });
         }
     }
 
@@ -699,6 +1066,234 @@ class UIService {
         modal.style.display = 'flex';
         this.isTeacherGuideOpen = true;
         this.toggleGamePause(true);
+        accessibilityService.openModal(modal, () => {
+            modal.style.display = 'none';
+            this.isTeacherGuideOpen = false;
+            this.toggleGamePause(false);
+            accessibilityService.closeModal(modal);
+        });
+    }
+
+    populateAccessibilityModal() {
+        const s = settingsService.get();
+        const setTxt = (id, text) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        };
+        setTxt('a11y-modal-title', t('a11yModalTitle'));
+        setTxt('a11y-modal-lead', t('a11yLead'));
+        setTxt('lbl-high-contrast', t('a11yContrastLabel'));
+        setTxt('desc-high-contrast', t('a11yContrastDesc'));
+        setTxt('lbl-font-scale', t('a11yFontLabel'));
+        setTxt('opt-font-normal', t('a11yFontNormal'));
+        setTxt('opt-font-large', t('a11yFontLarge'));
+        setTxt('opt-font-xlarge', t('a11yFontXLarge'));
+        setTxt('lbl-low-graphics', t('a11yLowGraphicsLabel'));
+        setTxt('desc-low-graphics', t('a11yLowGraphicsDesc'));
+        setTxt('lbl-lang-select', t('a11yLangLabel'));
+        setTxt('a11y-kb-title', t('a11yKeyboardTitle'));
+        setTxt('a11y-kb-desc', t('a11yKeyboardDesc'));
+        setTxt('btn-a11y-done', t('closeBtn'));
+
+        const hc = document.getElementById('opt-high-contrast');
+        if (hc) hc.checked = Boolean(s.highContrast);
+        const fs = document.getElementById('opt-font-scale');
+        if (fs) fs.value = s.fontScale || 'normal';
+        const lg = document.getElementById('opt-low-graphics');
+        if (lg) lg.checked = Boolean(s.lowGraphics);
+        const ls = document.getElementById('opt-lang-select');
+        if (ls) ls.value = settingsService.getLang();
+    }
+
+    renderManifestModal() {
+        const setTxt = (id, text) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        };
+        setTxt('manifest-modal-title', t('manifestTitle'));
+        setTxt('manifest-modal-lead', t('manifestLead'));
+        setTxt('th-manifest-asset', t('manifestColAsset'));
+        setTxt('th-manifest-type', t('manifestColType'));
+        setTxt('th-manifest-source', t('manifestColSource'));
+        setTxt('th-manifest-license', t('manifestColLicense'));
+        setTxt('th-manifest-attr', t('manifestColAttribution'));
+
+        const filterLabels = {
+            all: t('manifestFilterAll'),
+            image: t('manifestFilterImage'),
+            audio: t('manifestFilterAudio'),
+            library: t('manifestFilterLibrary')
+        };
+        document.querySelectorAll('.manifest-filter-btn').forEach((b) => {
+            const key = b.getAttribute('data-filter');
+            if (filterLabels[key]) b.textContent = filterLabels[key];
+            b.classList.toggle('active', key === (this.manifestFilter || 'all'));
+        });
+        const searchEl = document.getElementById('manifest-search');
+        if (searchEl) searchEl.placeholder = t('manifestSearchPlaceholder');
+        this.renderManifestTable();
+    }
+
+    renderManifestTable() {
+        const tbody = document.getElementById('manifest-table-body');
+        if (!tbody) return;
+        const lang = settingsService.getLang();
+        const filter = this.manifestFilter || 'all';
+        const q = (document.getElementById('manifest-search')?.value || '').trim().toLowerCase();
+
+        const typeNames = lang === 'en'
+            ? { image: 'Image / Sprite', audio: 'Audio', library: 'Library' }
+            : { image: 'Görsel / Sprite', audio: 'Ses', library: 'Kütüphane' };
+
+        const rows = ASSET_MANIFEST_ENTRIES.filter((entry) => {
+            if (filter !== 'all' && entry.category !== filter) return false;
+            if (!q) return true;
+            return (
+                entry.name.toLowerCase().includes(q) ||
+                entry.path.toLowerCase().includes(q) ||
+                entry.source.toLowerCase().includes(q) ||
+                entry.license.toLowerCase().includes(q) ||
+                entry.attributionTr.toLowerCase().includes(q) ||
+                entry.attributionEn.toLowerCase().includes(q)
+            );
+        });
+
+        tbody.innerHTML = rows.map((entry) => `
+            <tr>
+                <td><strong>${entry.name}</strong><br><small style="color:#94a3b8;">${entry.path}</small></td>
+                <td>${typeNames[entry.category] || entry.category}</td>
+                <td>${entry.source}</td>
+                <td><span class="report-status-pill done">${entry.license}</span></td>
+                <td>${lang === 'en' ? entry.attributionEn : entry.attributionTr}</td>
+            </tr>
+        `).join('') || `<tr><td colspan="5" style="text-align:center;">${lang === 'en' ? 'No matching asset found.' : 'Eşleşen kayıt bulunamadı.'}</td></tr>`;
+    }
+
+    renderRememberCardModal() {
+        const title = document.getElementById('remember-modal-title');
+        const lead = document.getElementById('remember-modal-lead');
+        const wrap = document.getElementById('remember-card-preview');
+        const dlBtn = document.getElementById('btn-remember-download-png');
+        const prBtn = document.getElementById('btn-remember-print');
+        const ttsBtn = document.getElementById('btn-remember-tts');
+        if (title) title.textContent = t('rememberTitle');
+        if (lead) lead.textContent = t('rememberLead');
+        if (dlBtn) dlBtn.textContent = t('rememberDownloadPng');
+        if (prBtn) prBtn.textContent = t('rememberPrintBtn');
+        if (wrap) wrap.innerHTML = renderRememberCardPreviewHTML();
+        if (ttsBtn) {
+            const rules = getRememberRules();
+            ttsBtn.setAttribute('data-tts', rules.map((r) => `${r.num}. ${r.title}: ${r.rule}`).join('. '));
+        }
+    }
+
+    renderGlossaryModal() {
+        const title = document.getElementById('glossary-modal-title');
+        const lead = document.getElementById('glossary-modal-lead');
+        const search = document.getElementById('glossary-search');
+        const grid = document.getElementById('glossary-grid');
+        if (title) title.textContent = t('glossaryTitle');
+        if (lead) lead.textContent = t('glossaryLead');
+        if (search) search.placeholder = t('glossarySearchPlaceholder');
+        if (grid) grid.innerHTML = accessibilityService.renderGlossaryCardsHTML(search?.value || '');
+    }
+
+    renderTeamModal() {
+        const s = settingsService.get();
+        const setTxt = (id, text) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        };
+        setTxt('team-modal-title', t('teamTitle'));
+        setTxt('team-modal-lead', t('teamLead'));
+        setTxt('lbl-team-enable', t('teamEnableLabel'));
+        setTxt('lbl-team-name', t('teamNameLabel'));
+        setTxt('lbl-player1-name', t('player1Label'));
+        setTxt('lbl-player2-name', t('player2Label'));
+        setTxt('btn-team-save', t('teamSaveBtn'));
+        setTxt('btn-team-reset', t('teamResetBtn'));
+
+        const chk = document.getElementById('opt-team-mode');
+        const tn = document.getElementById('inp-team-name');
+        const p1 = document.getElementById('inp-player1-name');
+        const p2 = document.getElementById('inp-player2-name');
+        if (chk) chk.checked = Boolean(s.teamMode);
+        if (tn) tn.value = s.teamName || '';
+        if (p1) p1.value = s.player1Name || '';
+        if (p2) p2.value = s.player2Name || '';
+        this.renderTeamSummaryBox();
+    }
+
+    renderTeamSummaryBox() {
+        const box = document.getElementById('team-score-summary-box');
+        if (!box) return;
+        const s = settingsService.get();
+        const lang = settingsService.getLang();
+        const total = (s.teamScores?.p1 || 0) + (s.teamScores?.p2 || 0);
+        box.innerHTML = `
+            <strong>${t('teamHudScore')} ${total}</strong><br>
+            <span>${s.player1Name}: ${s.teamScores?.p1 || 0} ${lang === 'en' ? 'pts' : 'puan'} (${s.teamScores?.p1Correct || 0}✓) &nbsp;|&nbsp; ${s.player2Name}: ${s.teamScores?.p2 || 0} ${lang === 'en' ? 'pts' : 'puan'} (${s.teamScores?.p2Correct || 0}✓)</span>
+        `;
+    }
+
+    renderKeyboardLauncher(closeFn = null) {
+        const title = document.getElementById('kb-launcher-title');
+        const lead = document.getElementById('kb-launcher-lead');
+        const grid = document.getElementById('kb-launcher-grid');
+        if (!grid) return;
+
+        const lang = settingsService.getLang();
+        const profile = getLocalProfile();
+        if (title) title.textContent = t('hubKeyboardBtn');
+        if (lead) {
+            lead.textContent = lang === 'en'
+                ? 'Choose any activity using Tab and Enter/Space — great for keyboard-only and screen-reader play.'
+                : 'Tab ve Enter/Boşluk tuşlarıyla istediğiniz etkinliği doğrudan başlatabilirsiniz.';
+        }
+
+        grid.innerHTML = ACADEMY_GAMES.map((game) => {
+            const isDone = Boolean(profile?.completedGames?.includes(game.scene));
+            const score = profile?.gameScores?.[game.scene];
+            const displayName = lang === 'en' && GAME_EN_META[game.scene] ? GAME_EN_META[game.scene].name : game.name;
+            const statusText = isDone
+                ? (typeof score === 'number' ? `⭐ ${score} ${lang === 'en' ? 'pts' : 'Puan'} · ${t('completedLabel')}` : `✓ ${t('completedLabel')}`)
+                : (lang === 'en' ? '✨ New Mission (Bright)' : '✨ Yeni Görev (Parlak)');
+
+            return `
+                <button type="button" class="kb-activity-btn ${isDone ? 'done' : ''}" data-launch-scene="${game.scene}" aria-label="${displayName} - ${statusText}">
+                    <strong>${game.badgeIcon} ${displayName}</strong>
+                    <span>${statusText}</span>
+                </button>
+            `;
+        }).join('');
+
+        grid.querySelectorAll('[data-launch-scene]').forEach((btn) => {
+            btn.onclick = () => {
+                const sceneKey = btn.getAttribute('data-launch-scene');
+                const modal = document.getElementById('keyboard-launcher-modal');
+                if (closeFn) closeFn();
+                else if (modal) {
+                    modal.style.display = 'none';
+                    this.toggleGamePause(false);
+                    accessibilityService.closeModal(modal);
+                }
+                const overlay = document.getElementById('ui-overlay');
+                if (overlay) {
+                    overlay.innerHTML = '';
+                    overlay.style.pointerEvents = 'none';
+                }
+                speechService.stop();
+                if (window.phaserGame?.scene && sceneKey) {
+                    const activeScenes = window.phaserGame.scene.getScenes(false)
+                        .filter((sc) => sc.scene.key !== 'BootScene' && (sc.scene.isActive() || sc.scene.isPaused()));
+                    activeScenes.forEach((sc) => {
+                        window.phaserGame.scene.stop(sc.scene.key);
+                    });
+                    window.phaserGame.scene.start(sceneKey);
+                    settingsService.announce(btn.getAttribute('aria-label'));
+                }
+            };
+        });
     }
 
     toggleGamePause(pause) {

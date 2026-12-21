@@ -1,3 +1,5 @@
+import { settingsService } from './settingsService.js';
+
 class SpeechService {
     constructor() {
         this.initialized = false;
@@ -35,12 +37,13 @@ class SpeechService {
         return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
     }
 
-    pickTurkishVoice() {
+    pickVoiceForLang(langCode) {
         if (!this.isSupported()) return null;
         const voices = window.speechSynthesis.getVoices() || [];
+        const short = langCode.slice(0, 2).toLowerCase();
         return (
-            voices.find(v => v.lang && v.lang.toLowerCase() === 'tr-tr') ||
-            voices.find(v => v.lang && v.lang.toLowerCase().startsWith('tr')) ||
+            voices.find(v => v.lang && v.lang.toLowerCase() === langCode.toLowerCase()) ||
+            voices.find(v => v.lang && v.lang.toLowerCase().startsWith(short)) ||
             null
         );
     }
@@ -79,14 +82,15 @@ class SpeechService {
 
         this.stop();
 
+        const langCode = settingsService.getLang() === 'en' ? 'en-US' : 'tr-TR';
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'tr-TR';
+        utterance.lang = langCode;
         utterance.rate = 0.92;
         utterance.pitch = 1.0;
 
-        const trVoice = this.pickTurkishVoice();
-        if (trVoice) {
-            utterance.voice = trVoice;
+        const voice = this.pickVoiceForLang(langCode);
+        if (voice) {
+            utterance.voice = voice;
         }
 
         this.currentUtterance = utterance;

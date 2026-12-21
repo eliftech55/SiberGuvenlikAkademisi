@@ -4,6 +4,8 @@ import { uiService } from '../../services/uiService';
 import { audioService } from '../../services/audioService';
 import { earButtonHTML } from '../../services/speechService';
 import { applyFishAppearance, getFishTextureKey } from '../../services/fishAppearance';
+import { settingsService } from '../../services/settingsService';
+import { t, GAME_EN_META } from '../../services/i18nService';
 
 export class MiniGameScene extends Phaser.Scene {
     constructor(key) {
@@ -33,12 +35,15 @@ export class MiniGameScene extends Phaser.Scene {
         const fishData = profile?.metaData || { color: 'blue', type: 'standard' };
         
         // 1. Parallax Background Layers (Matching HubScene)
+        const lowGfx = settingsService.isLowGraphics();
         this.bgMain = this.add.image(width / 2, height / 2, 'bg_main').setDisplaySize(width, height);
         this.bgCliffs = this.add.tileSprite(width / 2, height / 2, width, height, 'bg_cliffs');
-        this.bgCliffs.setAlpha(0.5).setScale(1.2).setDepth(0);
+        this.bgCliffs.setAlpha(lowGfx ? 0.25 : 0.5).setScale(1.2).setDepth(0);
         
         this.createSeaweed(width, height);
-        this.createBubbles(width, height);
+        if (!lowGfx) {
+            this.createBubbles(width, height);
+        }
 
         const SAFE_TOP = 70; // Header is 60px
         
@@ -46,7 +51,7 @@ export class MiniGameScene extends Phaser.Scene {
         this.add.rectangle(0, 0, width, 60, 0x1a1a2e, 0.4).setOrigin(0).setDepth(100);
         
         // 3. Score (Positioned below global header)
-        this.scoreText = this.add.text(width - 20, SAFE_TOP + 20, 'PUAN: 0', {
+        this.scoreText = this.add.text(width - 20, SAFE_TOP + 20, `${t('scorePrefix')} 0`, {
             fontSize: '22px', fill: '#f3ff00', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
         }).setOrigin(1, 0.5).setDepth(101);
 
@@ -56,13 +61,15 @@ export class MiniGameScene extends Phaser.Scene {
         this.guideFish = this.add.sprite(100, height - 100, textureKey, 2);
         this.guideFish.setDisplaySize(96, 96).setDepth(100);
         applyFishAppearance(this, this.guideFish, fishData, 96);
-        this.tweens.add({
-            targets: this.guideFish,
-            y: height - 120,
-            duration: 2000,
-            yoyo: true,
-            loop: -1
-        });
+        if (!lowGfx) {
+            this.tweens.add({
+                targets: this.guideFish,
+                y: height - 120,
+                duration: 2000,
+                yoyo: true,
+                loop: -1
+            });
+        }
 
         this.onFishUpdated = () => {
             const latestProfile = getLocalProfile();
@@ -122,6 +129,7 @@ export class MiniGameScene extends Phaser.Scene {
         }
 
         this.sound.play('sfx_bubble', { volume: 0.6 });
+        settingsService.announce(text);
 
         const bx = this.guideFish ? Phaser.Math.Clamp(this.guideFish.x, 165, this.cameras.main.width - 165) : 170;
         const by = this.guideFish ? Phaser.Math.Clamp(this.guideFish.y - 68, 180, this.cameras.main.height - 40) : 550;
@@ -174,15 +182,17 @@ export class MiniGameScene extends Phaser.Scene {
     }
 
     update() {
-        if (this.bgCliffs) {
-            this.bgCliffs.tilePositionX += 0.3;
-        }
-        
-        if (this.seaweedGroup) {
-            this.seaweedGroup.getChildren().forEach(sw => { 
-                sw.x -= 0.15; 
-                if (sw.x < -200) sw.x = 1480; 
-            });
+        if (!settingsService.isLowGraphics()) {
+            if (this.bgCliffs) {
+                this.bgCliffs.tilePositionX += 0.3;
+            }
+            
+            if (this.seaweedGroup) {
+                this.seaweedGroup.getChildren().forEach(sw => { 
+                    sw.x -= 0.15; 
+                    if (sw.x < -200) sw.x = 1480; 
+                });
+            }
         }
 
         // If guide bubble exists, keep it tracking the guide fish position accurately (both X and Y)
@@ -197,37 +207,42 @@ export class MiniGameScene extends Phaser.Scene {
         if (amount > 0) this.sound.play('sfx_correct', { volume: 0.5 });
         else this.sound.play('sfx_error', { volume: 0.5 });
         
-        if (this.scoreText) this.scoreText.setText(`PUAN: ${this.score}`);
+        if (this.scoreText) this.scoreText.setText(`${t('scorePrefix')} ${this.score}`);
+        if (settingsService.isTeamMode()) {
+            settingsService.recordTeamContribution(amount, amount > 0);
+        }
     }
 
     async handleWin(badgeId) {
         if (this.isGameOver) return;
         this.isGameOver = true;
         this.sound.play('sfx_correct', { volume: 0.8 });
+        settingsService.announce(t('missionComplete'));
 
         const { width, height } = this.cameras.main;
         // Subtle overlay instead of solid black
         this.add.rectangle(0, height / 2 - 100, width, 200, 0x001528, 0.6).setOrigin(0, 0.5).setDepth(200);
         
-        this.add.text(width / 2, height / 2 - 50, 'GÖREV TAMAMLANDI!', { fontSize: '48px', fill: '#00f2ff', fontStyle: 'bold', stroke: '#000', strokeThickness: 8 }).setOrigin(0.5).setDepth(201);
+        this.add.text(width / 2, height / 2 - 50, t('missionComplete'), { fontSize: '48px', fill: '#00f2ff', fontStyle: 'bold', stroke: '#000', strokeThickness: 8 }).setOrigin(0.5).setDepth(201);
 
         await completeGame(this.scene.key, this.score);
         if (badgeId) {
             await awardBadge(badgeId);
+            const isEn = settingsService.getLang() === 'en';
             const badgeNames = {
-                'email_expert': 'E-posta Uzmanı',
-                'privacy_pro': 'Gizlilik Ustası',
-                'url_inspector': 'URL Müfettişi',
-                'phishing_hunter': 'Oltalama Avcısı',
-                'password_warden': 'Şifre Muhafızı',
-                'social_engineer': 'Sosyal Dedektif',
-                'cyber_bullying_guardian': 'Mercan Resifi Koruyucusu',
-                'license_navigator': 'Lisans Kaptanı',
-                'ai_awareness_guardian': 'Yapay Zekâ Kaptanı',
-                'firewall_guardian': 'Güvenlik Duvarı Koruyucusu'
+                'email_expert': isEn ? GAME_EN_META.EmailSimulator.badgeName : 'E-posta Uzmanı',
+                'privacy_pro': isEn ? GAME_EN_META.PrivacyConfigurator.badgeName : 'Gizlilik Ustası',
+                'url_inspector': isEn ? GAME_EN_META.URLSurf.badgeName : 'URL Müfettişi',
+                'phishing_hunter': isEn ? GAME_EN_META.PhishingPuzzle.badgeName : 'Oltalama Avcısı',
+                'password_warden': isEn ? GAME_EN_META.TreasurePassword.badgeName : 'Şifre Muhafızı',
+                'social_engineer': isEn ? GAME_EN_META.SocialEng.badgeName : 'Sosyal Dedektif',
+                'cyber_bullying_guardian': isEn ? GAME_EN_META.CyberBullying.badgeName : 'Mercan Resifi Koruyucusu',
+                'license_navigator': isEn ? GAME_EN_META.LicenseTypes.badgeName : 'Lisans Kaptanı',
+                'ai_awareness_guardian': isEn ? GAME_EN_META.AIAwareness.badgeName : 'Yapay Zekâ Kaptanı',
+                'firewall_guardian': isEn ? GAME_EN_META.MalwareFirewall.badgeName : 'Güvenlik Duvarı Koruyucusu'
             };
             const displayBadge = badgeNames[badgeId] || badgeId.toUpperCase();
-            this.add.text(width / 2, height / 2 + 20, `YENİ ROZET: ${displayBadge}`, { fontSize: '24px', fill: '#f3ff00' }).setOrigin(0.5).setDepth(201);
+            this.add.text(width / 2, height / 2 + 20, `${t('newBadgePrefix')} ${displayBadge}`, { fontSize: '24px', fill: '#f3ff00' }).setOrigin(0.5).setDepth(201);
         }
 
         this.time.delayedCall(3000, () => this.scene.start('HubScene'));

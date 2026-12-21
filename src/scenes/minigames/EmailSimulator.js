@@ -1,5 +1,6 @@
 import { MiniGameScene } from './MiniGameScene';
 import { speechService, earButtonHTML } from '../../services/speechService';
+import { settingsService } from '../../services/settingsService';
 
 const TURKISH_CHAR_REGEX = /[çğıİöşüÇĞÖŞÜ]/;
 const NON_ASCII_OR_SPACE_REGEX = /\s|[^\x00-\x7F]/;
@@ -9,20 +10,25 @@ const TLD_REGEX = /^[a-zA-Z]{2,}$/;
 
 export function validateEmailAddress(rawEmail) {
     const email = (rawEmail ?? '').trim();
+    const isEn = settingsService.getLang() === 'en';
 
     if (!email) {
         return {
             valid: false,
-            error: 'Lütfen bir e-posta adresi giriniz ve tekrar deneyiniz.',
-            guide: 'Önce geçerli bir e-posta adresi yazmalısın. Tekrar dene!'
+            error: isEn ? 'Please enter an email address and try again.' : 'Lütfen bir e-posta adresi giriniz ve tekrar deneyiniz.',
+            guide: isEn ? 'You should type a valid email address first. Try again!' : 'Önce geçerli bir e-posta adresi yazmalısın. Tekrar dene!'
         };
     }
 
     if (TURKISH_CHAR_REGEX.test(email)) {
         return {
             valid: false,
-            error: 'E-posta adreslerinde Türkçe karakter (ç, ğ, ı, İ, ö, ş, ü) kullanılmaz! Lütfen yalnızca İngilizce karakterlerle tekrar deneyiniz.',
-            guide: 'Uyarı! E-posta adreslerinde Türkçe karakter (ç, ğ, ı, İ, ö, ş, ü) kullanılmaz! Lütfen İngilizce karakterlerle tekrar dene.'
+            error: isEn
+                ? 'Email addresses cannot contain Turkish characters (ç, ğ, ı, İ, ö, ş, ü)! Please use only English ASCII characters.'
+                : 'E-posta adreslerinde Türkçe karakter (ç, ğ, ı, İ, ö, ş, ü) kullanılmaz! Lütfen yalnızca İngilizce karakterlerle tekrar deneyiniz.',
+            guide: isEn
+                ? 'Warning! Turkish characters (ç, ğ, ı, İ, ö, ş, ü) are not allowed in email addresses! Try English characters only.'
+                : 'Uyarı! E-posta adreslerinde Türkçe karakter (ç, ğ, ı, İ, ö, ş, ü) kullanılmaz! Lütfen İngilizce karakterlerle tekrar dene.'
         };
     }
 
@@ -124,19 +130,22 @@ export class EmailSimulator extends MiniGameScene {
     }
 
     showCreationPhase() {
-        this.showGuideMessage("Selam! Önce kendine güvenli bir e-posta adresi oluşturmalısın. Geçerli bir adres yaz!");
+        const isEn = settingsService.getLang() === 'en';
+        this.showGuideMessage(isEn
+            ? "Hi! First create a valid academy email address (English ASCII characters only)."
+            : "Selam! Önce kendine güvenli bir e-posta adresi oluşturmalısın. Geçerli bir adres yaz!");
 
         const overlay = document.getElementById('ui-overlay');
         overlay.style.pointerEvents = 'all';
         overlay.innerHTML = `
             <div style="position: absolute; top: 50%; left: calc(50% + 120px); transform: translate(-50%, -50%); width: 400px; padding: 35px; background: rgba(0, 15, 30, 0.95); border: 3px solid #00f2ff; border-radius: 20px; color: white; text-align: center; box-shadow: 0 0 35px rgba(0, 242, 255, 0.25);">
-                <h2 style="color: #f3ff00; margin-bottom: 10px;">E-POSTA OLUŞTUR</h2>
+                <h2 style="color: #f3ff00; margin-bottom: 10px;">${isEn ? 'CREATE EMAIL' : 'E-POSTA OLUŞTUR'}</h2>
                 <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 20px;">
-                    <p style="font-size: 14px; margin: 0; color: #ccc;">Akademi sistemine giriş için kurumsal bir e-posta adresi belirle.</p>
-                    ${earButtonHTML('E-posta oluştur. Akademi sistemine giriş için kurumsal bir e-posta adresi belirle. Türkçe karakter kullanma.', { title: 'Açıklamayı sesli dinle' })}
+                    <p style="font-size: 14px; margin: 0; color: #ccc;">${isEn ? 'Choose an academy email address using standard English letters.' : 'Akademi sistemine giriş için kurumsal bir e-posta adresi belirle.'}</p>
+                    ${earButtonHTML(isEn ? 'Create an academy email address using English letters only.' : 'E-posta oluştur. Akademi sistemine giriş için kurumsal bir e-posta adresi belirle. Türkçe karakter kullanma.', { title: isEn ? 'Listen' : 'Açıklamayı sesli dinle' })}
                 </div>
-                <input type="text" id="email-input" placeholder="ornek@akademi.edu.tr" style="width: 100%; padding: 12px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px; font-size: 16px; margin-bottom: 20px;">
-                <button id="btn-create-email" class="cyber-button" style="width: 100%; padding: 14px; background: #00f2ff; color: #000; font-weight: bold; border: none; border-radius: 10px; cursor: pointer;">HESABI OLUŞTUR</button>
+                <input type="text" id="email-input" placeholder="${isEn ? 'cadet@academy.edu' : 'ornek@akademi.edu.tr'}" style="width: 100%; padding: 12px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px; font-size: 16px; margin-bottom: 20px;">
+                <button id="btn-create-email" class="cyber-button" style="width: 100%; padding: 14px; background: #00f2ff; color: #000; font-weight: bold; border: none; border-radius: 10px; cursor: pointer;">${isEn ? 'CREATE ACCOUNT' : 'HESABI OLUŞTUR'}</button>
                 <div id="email-error" style="color: #ff4444; margin-top: 10px; font-size: 12px;"></div>
             </div>
         `;
@@ -183,7 +192,10 @@ export class EmailSimulator extends MiniGameScene {
     }
 
     showInboxPhase() {
-        this.showGuideMessage(`Hoş geldin! Gelen kutusundaki e-postaları incele. Şüpheli olanları "GÜVENLİ DEĞİL" olarak işaretle!`);
+        const isEn = settingsService.getLang() === 'en';
+        this.showGuideMessage(isEn
+            ? 'Welcome! Inspect your inbox emails. Mark phishing/risky ones as "NOT SAFE"!'
+            : `Hoş geldin! Gelen kutusundaki e-postaları incele. Şüpheli olanları "GÜVENLİ DEĞİL" olarak işaretle!`);
 
         if (this.emails.length === 0) {
             this.emails = this.generateEmails();
@@ -197,9 +209,9 @@ export class EmailSimulator extends MiniGameScene {
                 <div style="background: rgba(0, 242, 255, 0.1); padding: 10px 18px; border-bottom: 1px solid #00f2ff; display: flex; justify-content: space-between; align-items: center;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <span style="font-size: 20px;">📬</span>
-                        <span style="font-weight: bold; color: #00f2ff; font-size: 14px;">GELEN KUTUSU (${this.userEmail})</span>
+                        <span style="font-weight: bold; color: #00f2ff; font-size: 14px;">${isEn ? 'INBOX' : 'GELEN KUTUSU'} (${this.userEmail})</span>
                     </div>
-                    <div style="font-size: 12px; color: #f3ff00; font-weight: bold;">SKOR: ${this.score} | İNCELENEN: ${this.processedCount}/${this.targetCount}</div>
+                    <div style="font-size: 12px; color: #f3ff00; font-weight: bold;">${isEn ? 'SCORE' : 'SKOR'}: ${this.score} | ${isEn ? 'REVIEWED' : 'İNCELENEN'}: ${this.processedCount}/${this.targetCount}</div>
                 </div>
                 
                 <!-- Email List -->
@@ -259,8 +271,8 @@ export class EmailSimulator extends MiniGameScene {
                             ${email.body}
                         </div>
                         <div style="display: flex; gap: 12px;">
-                            <button id="btn-safe" class="cyber-button" style="flex: 1; background: #00e676; color: #000; border: none; font-weight: bold; padding: 10px;">GÜVENLİ</button>
-                            <button id="btn-risky" class="cyber-button" style="flex: 1; background: #ff1744; color: #fff; border: none; font-weight: bold; padding: 10px;">GÜVENLİ DEĞİL</button>
+                            <button id="btn-safe" class="cyber-button" style="flex: 1; background: #00e676; color: #000; border: none; font-weight: bold; padding: 10px;">${settingsService.getLang() === 'en' ? 'SAFE' : 'GÜVENLİ'}</button>
+                            <button id="btn-risky" class="cyber-button" style="flex: 1; background: #ff1744; color: #fff; border: none; font-weight: bold; padding: 10px;">${settingsService.getLang() === 'en' ? 'NOT SAFE' : 'GÜVENLİ DEĞİL'}</button>
                         </div>
                     </div>
                 </div>
@@ -298,6 +310,10 @@ export class EmailSimulator extends MiniGameScene {
                 document.getElementById('ui-overlay').innerHTML = '';
                 this.handleWin('email_expert');
             } else {
+                if (settingsService.isTeamMode()) {
+                    const nextPlayer = settingsService.switchTurn();
+                    settingsService.announce(settingsService.getLang() === 'en' ? `Turn: ${nextPlayer}` : `Sıra: ${nextPlayer}`);
+                }
                 this.showInboxPhase(); // Re-render list
             }
         } else {

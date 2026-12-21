@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,50 +9,67 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
 </head>
 <body>
-    <div id="global-header">
+    <a href="#game-container" id="skip-to-main" class="skip-link">Oyun alanına atla</a>
+    <div id="a11y-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <header id="global-header" role="banner">
         <div class="header-left">
-            <div id="profile-trigger" class="header-item clickable">
-                <span class="label">⚙️ ÖĞRENCİ:</span>
+            <div id="profile-trigger" class="header-item clickable" role="button" tabindex="0" aria-label="Akademi Karnesi, Rozetler ve Karakter Profili">
+                <span id="header-student-label" class="label">⚙️ ÖĞRENCİ:</span>
                 <span id="header-codename" class="value">Aday</span>
             </div>
-            <div class="header-item">
-                <span class="label">XP:</span>
+            <div class="header-item" aria-label="Toplam deneyim puanı">
+                <span id="header-xp-label" class="label">XP:</span>
                 <span id="header-xp" class="value">0</span>
             </div>
         </div>
         
         <div class="header-center">
-            <span class="header-main-title">🛡️ SİBER GÜVENLİK AKADEMİSİ</span>
+            <span id="header-main-title" class="header-main-title">🛡️ SİBER GÜVENLİK AKADEMİSİ</span>
         </div>
 
-        <div class="header-right">
-            <button id="btn-back-to-campus" class="header-button back-btn" style="display: none;">🏠 KAMPÜSE DÖN</button>
-            <button id="btn-how-to-play" class="header-button">❓ NASIL OYNANIR?</button>
-            <button id="btn-teacher-panel" class="header-button">👩‍🏫 ÖĞRETMEN PANELİ</button>
-            <button id="btn-teacher-guide" class="header-button">👩‍🏫 ÖĞRETMEN KILAVUZU</button>
+        <nav class="header-right" aria-label="Akademi kontrolleri">
+            <button id="btn-back-to-campus" class="header-button back-btn" style="display: none;" type="button">🏠 KAMPÜSE DÖN</button>
+            <button id="btn-keyboard-launcher" class="header-button" type="button" title="Klavye ile Etkinlik Seç (Alt+G)">⌨️ ETKİNLİKLER</button>
+            <button id="btn-how-to-play" class="header-button" type="button">❓ NASIL OYNANIR?</button>
+            <button id="btn-glossary" class="header-button" type="button">📖 SÖZLÜK</button>
+            <button id="btn-remember-card" class="header-button" type="button">🪪 ÖZET KART</button>
+            <button id="btn-team-mode" class="header-button" type="button">👥 TAKIM</button>
+            <button id="btn-manifest" class="header-button" type="button">📜 LİSANSLAR</button>
+            <button id="btn-a11y-settings" class="header-button" type="button">♿ ERİŞİM</button>
+            <button id="btn-lang-toggle" class="header-button" type="button" aria-label="Dili değiştir">🌐 TR</button>
+            <button id="btn-teacher-panel" class="header-button" type="button">👩‍🏫 ÖĞRETMEN PANELİ</button>
+            <button id="btn-teacher-guide" class="header-button" type="button">👩‍🏫 ÖĞRETMEN KILAVUZU</button>
             <div class="volume-control">
-                <span id="vol-icon">🔊</span>
-                <input type="range" id="vol-slider" min="0" max="1" step="0.1" value="0.3">
+                <button id="vol-icon" type="button" class="vol-icon-btn" aria-label="Sesi aç veya kapat">🔊</button>
+                <input type="range" id="vol-slider" min="0" max="1" step="0.1" value="0.3" aria-label="Ses seviyesi">
             </div>
-            <button id="btn-logout" class="header-button logout">OTURUMU KAPAT</button>
-        </div>
+            <button id="btn-logout" class="header-button logout" type="button">OTURUMU KAPAT</button>
+        </nav>
+    </header>
+
+    <div id="team-hud-bar" class="team-hud-bar" style="display: none;" role="region" aria-label="İkili Takım Durumu">
+        <span id="team-hud-name" class="team-hud-name">👥 Siber Takım</span>
+        <span id="team-hud-turn" class="team-hud-turn">Sıra: 1. Oyuncu</span>
+        <span id="team-hud-scores" class="team-hud-scores">1. Oyuncu: 0 | 2. Oyuncu: 0</span>
+        <button id="btn-team-switch-turn" type="button" class="header-button">🔄 Sırayı Değiştir</button>
     </div>
 
-    <div id="game-container">
+    <main id="game-container" role="main" tabindex="-1" aria-label="Siber Güvenlik Akademisi Oyun Alanı">
         <div id="ui-overlay"></div>
-    </div>
+    </main>
 
     <!-- Instruction Modal -->
-    <div id="instruction-modal" class="modal">
+    <div id="instruction-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="inst-title">
         <div class="modal-content">
-            <button class="close-modal">&times;</button>
+            <button class="close-modal" type="button" aria-label="Nasıl oynanır penceresini kapat">&times;</button>
             <div style="display: flex; align-items: center; justify-content: center; gap: 10px; padding-right: 28px;">
                 <h2 id="inst-title" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">Nasıl Oynanır?</h2>
                 <button type="button" id="btn-inst-tts" class="tts-ear-btn" data-tts="" title="Kuralları sesli dinle" aria-label="Kuralları sesli dinle">👂</button>
             </div>
             <div style="border-bottom: 1px solid rgba(243, 255, 0, 0.3); margin: 12px 0 20px 0;"></div>
             <div id="inst-body"></div>
-            <button class="close-btn-footer">ANLADIM, BAŞLA!</button>
+            <button class="close-btn-footer" type="button">ANLADIM, BAŞLA!</button>
         </div>
     </div>
 
@@ -152,18 +169,21 @@
     </div>
 
     <!-- Global Profile Modal -->
-    <div id="profile-modal" class="modal">
+    <div id="profile-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
         <div class="modal-content profile-content-box">
-            <button class="close-profile-modal">&times;</button>
-            <h2 style="color: #00f2ff; text-align: center; border-bottom: 2px solid #00f2ff; padding-bottom: 10px;">AKADEMİ KARNESİ, ROZETLER &amp; LİDERLİK</h2>
+            <button class="close-profile-modal" type="button" aria-label="Profil ve Akademi Karnesini kapat">&times;</button>
+            <h2 id="profile-modal-title" style="color: #00f2ff; text-align: center; border-bottom: 2px solid #00f2ff; padding-bottom: 10px;">AKADEMİ KARNESİ, ROZETLER &amp; LİDERLİK</h2>
 
             <div class="profile-tabs" role="tablist">
-                <button type="button" class="profile-tab-btn active" data-tab="report">📜 Akademi Karnesi</button>
-                <button type="button" class="profile-tab-btn" data-tab="badges">🏅 Rozetlerim</button>
-                <button type="button" class="profile-tab-btn" data-tab="leaderboard">🏆 Liderlik &amp; Karakter</button>
+                <button type="button" class="profile-tab-btn active" data-tab="report" role="tab" aria-selected="true">📜 Akademi Karnesi</button>
+                <button type="button" class="profile-tab-btn" data-tab="badges" role="tab" aria-selected="false">🏅 Rozetlerim</button>
+                <button type="button" class="profile-tab-btn" data-tab="leaderboard" role="tab" aria-selected="false">🏆 Liderlik &amp; Karakter</button>
             </div>
 
-            <div id="tab-panel-report" class="profile-tab-panel active">
+            <div id="tab-panel-report" class="profile-tab-panel active" role="tabpanel">
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 10px;">
+                    <button type="button" id="btn-open-remember-from-report" class="header-button">🪪 "Bunu Unutma" Kartını İndir</button>
+                </div>
                 <div id="report-summary" class="report-summary-grid"></div>
                 <div id="report-activities-list" class="report-activities-list"></div>
             </div>
@@ -250,6 +270,156 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Accessibility & Graphics Settings Modal (OGT_09, OGT_10, A11Y) -->
+    <div id="a11y-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="a11y-modal-title">
+        <div class="modal-content a11y-modal-box">
+            <button type="button" class="a11y-modal-close close-modal" aria-label="Erişilebilirlik ayarlarını kapat">&times;</button>
+            <h2 id="a11y-modal-title" style="color: #00f2ff; border-bottom: 2px solid #00f2ff; padding-bottom: 10px;">♿ ERİŞİLEBİLİRLİK, GRAFİK VE DİL AYARLARI</h2>
+            <p id="a11y-modal-lead" class="modal-lead-note"></p>
+            <div class="a11y-settings-grid">
+                <div class="a11y-setting-card">
+                    <label class="a11y-switch-row" for="opt-high-contrast">
+                        <input type="checkbox" id="opt-high-contrast" />
+                        <span id="lbl-high-contrast">Yüksek Kontrast Modu</span>
+                    </label>
+                    <p id="desc-high-contrast"></p>
+                </div>
+                <div class="a11y-setting-card">
+                    <label for="opt-font-scale" id="lbl-font-scale" style="display: block; font-weight: 700; color: #f3ff00; margin-bottom: 8px;">Yazı Boyutu</label>
+                    <select id="opt-font-scale" class="cyber-input" style="width: 100%;">
+                        <option value="normal" id="opt-font-normal">Normal</option>
+                        <option value="large" id="opt-font-large">Büyük (+%15)</option>
+                        <option value="xlarge" id="opt-font-xlarge">Çok Büyük (+%30)</option>
+                    </select>
+                </div>
+                <div class="a11y-setting-card">
+                    <label class="a11y-switch-row" for="opt-low-graphics">
+                        <input type="checkbox" id="opt-low-graphics" />
+                        <span id="lbl-low-graphics">Düşük Grafik Modu</span>
+                    </label>
+                    <p id="desc-low-graphics"></p>
+                </div>
+                <div class="a11y-setting-card">
+                    <label for="opt-lang-select" id="lbl-lang-select" style="display: block; font-weight: 700; color: #f3ff00; margin-bottom: 8px;">Arayüz Dili / Language</label>
+                    <select id="opt-lang-select" class="cyber-input" style="width: 100%;">
+                        <option value="tr">Türkçe (TR)</option>
+                        <option value="en">English (EN)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="a11y-keyboard-box">
+                <h3 id="a11y-kb-title">⌨️ Klavye ve Ekran Okuyucu Kısayolları</h3>
+                <p id="a11y-kb-desc"></p>
+            </div>
+            <button type="button" class="close-btn-footer a11y-modal-close" style="margin-top: 14px;" id="btn-a11y-done">Kapat</button>
+        </div>
+    </div>
+
+    <!-- Asset / License Manifest Modal -->
+    <div id="manifest-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="manifest-modal-title">
+        <div class="modal-content profile-content-box">
+            <button type="button" class="a11y-modal-close close-modal" aria-label="Varlık ve lisans manifestosunu kapat">&times;</button>
+            <h2 id="manifest-modal-title" style="color: #00f2ff; border-bottom: 2px solid #00f2ff; padding-bottom: 10px;">📜 VARLIK &amp; LİSANS MANİFESTOSU</h2>
+            <p id="manifest-modal-lead" class="modal-lead-note"></p>
+            <div class="manifest-controls">
+                <div class="manifest-filters" role="group" aria-label="Varlık türü filtresi">
+                    <button type="button" class="manifest-filter-btn active" data-filter="all">Tümü</button>
+                    <button type="button" class="manifest-filter-btn" data-filter="image">Görseller</button>
+                    <button type="button" class="manifest-filter-btn" data-filter="audio">Sesler</button>
+                    <button type="button" class="manifest-filter-btn" data-filter="library">Kütüphaneler</button>
+                </div>
+                <input type="search" id="manifest-search" class="cyber-input" placeholder="Varlık, lisans veya kaynak ara..." aria-label="Varlık veya lisans ara" />
+                <button type="button" id="btn-download-manifest-json" class="header-button">JSON</button>
+            </div>
+            <div class="teacher-guide-table-wrap" style="max-height: 52vh; overflow-y: auto;">
+                <table class="teacher-guide-table" id="manifest-table">
+                    <thead>
+                        <tr>
+                            <th id="th-manifest-asset">Varlık / Kütüphane</th>
+                            <th id="th-manifest-type">Tür</th>
+                            <th id="th-manifest-source">Kaynak / Yazar</th>
+                            <th id="th-manifest-license">Lisans</th>
+                            <th id="th-manifest-attr">Atıf &amp; Kullanım Notu</th>
+                        </tr>
+                    </thead>
+                    <tbody id="manifest-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Downloadable "Bunu Unutma" Summary Card Modal (OGT_06) -->
+    <div id="remember-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="remember-modal-title">
+        <div class="modal-content profile-content-box">
+            <button type="button" class="a11y-modal-close close-modal" aria-label="Özet kartı kapat">&times;</button>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 36px; flex-wrap: wrap;">
+                <h2 id="remember-modal-title" style="color: #00f2ff; margin: 0;">🪪 "BUNU UNUTMA" ÖZET KARTI</h2>
+                <button type="button" id="btn-remember-tts" class="tts-ear-btn" data-tts="" title="Altın kuralları sesli dinle" aria-label="Altın kuralları sesli dinle">👂</button>
+            </div>
+            <p id="remember-modal-lead" class="modal-lead-note"></p>
+            <div id="remember-card-preview" class="remember-card-preview-wrap"></div>
+            <div class="remember-actions-bar">
+                <button type="button" id="btn-remember-download-png" class="cyber-button">⬇️ PNG Kart İndir</button>
+                <button type="button" id="btn-remember-print" class="header-button">🖨️ Yazdır / PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Glossary Modal (OGT_07) -->
+    <div id="glossary-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="glossary-modal-title">
+        <div class="modal-content profile-content-box">
+            <button type="button" class="a11y-modal-close close-modal" aria-label="Terim sözlüğünü kapat">&times;</button>
+            <h2 id="glossary-modal-title" style="color: #00f2ff; border-bottom: 2px solid #00f2ff; padding-bottom: 10px;">📖 SİBER GÜVENLİK TERİM SÖZLÜĞÜ</h2>
+            <p id="glossary-modal-lead" class="modal-lead-note"></p>
+            <input type="search" id="glossary-search" class="cyber-input" style="width: 100%; margin-bottom: 14px;" placeholder="Terim ara..." aria-label="Terim sözlüğünde ara" />
+            <div id="glossary-grid" class="glossary-grid"></div>
+        </div>
+    </div>
+
+    <!-- Pair / Team Mode Modal (OGT_08) -->
+    <div id="team-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="team-modal-title">
+        <div class="modal-content a11y-modal-box">
+            <button type="button" class="a11y-modal-close close-modal" aria-label="Takım modu penceresini kapat">&times;</button>
+            <h2 id="team-modal-title" style="color: #00f2ff; border-bottom: 2px solid #00f2ff; padding-bottom: 10px;">👥 İKİLİ / TAKIM MODU</h2>
+            <p id="team-modal-lead" class="modal-lead-note"></p>
+            <form id="team-mode-form" class="team-form">
+                <label class="a11y-switch-row" for="opt-team-mode">
+                    <input type="checkbox" id="opt-team-mode" />
+                    <span id="lbl-team-enable">İkili / Takım Modunu Etkinleştir</span>
+                </label>
+                <div class="custom-badge-grid" style="margin-top: 12px;">
+                    <div>
+                        <label for="inp-team-name" id="lbl-team-name">Takım Adı</label>
+                        <input type="text" id="inp-team-name" class="cyber-input" style="width: 100%;" maxlength="28" />
+                    </div>
+                    <div>
+                        <label for="inp-player1-name" id="lbl-player1-name">1. Oyuncu Adı (Kaptan)</label>
+                        <input type="text" id="inp-player1-name" class="cyber-input" style="width: 100%;" maxlength="20" />
+                    </div>
+                    <div>
+                        <label for="inp-player2-name" id="lbl-player2-name">2. Oyuncu Adı (Takım Arkadaşı)</label>
+                        <input type="text" id="inp-player2-name" class="cyber-input" style="width: 100%;" maxlength="20" />
+                    </div>
+                </div>
+                <div id="team-score-summary-box" class="team-score-summary-box"></div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; flex-wrap: wrap;">
+                    <button type="button" id="btn-team-reset" class="header-button logout">Takım Puanını Sıfırla</button>
+                    <button type="submit" id="btn-team-save" class="cyber-button">Takım Ayarlarını Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Keyboard-Accessible Activity Launcher Modal -->
+    <div id="keyboard-launcher-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="kb-launcher-title">
+        <div class="modal-content profile-content-box">
+            <button type="button" class="a11y-modal-close close-modal" aria-label="Klavye etkinlik seçicisini kapat">&times;</button>
+            <h2 id="kb-launcher-title" style="color: #00f2ff; border-bottom: 2px solid #00f2ff; padding-bottom: 10px;">⌨️ Klavye ile Etkinlik Seç</h2>
+            <p id="kb-launcher-lead" class="modal-lead-note"></p>
+            <div id="kb-launcher-grid" class="kb-launcher-grid"></div>
         </div>
     </div>
 

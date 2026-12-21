@@ -1,6 +1,9 @@
 import { getLocalProfile, markOnboardingCompleted, shouldShowOnboarding } from './authService.js';
 import { speechService } from './speechService.js';
 import { buildFishSVG, normalizeFishColor, normalizeFishType } from './fishSvgBuilder.js';
+import { settingsService } from './settingsService.js';
+import { getOnboardingSteps, t } from './i18nService.js';
+import { accessibilityService } from './accessibilityService.js';
 
 class OnboardingService {
     constructor() {
@@ -9,7 +12,7 @@ class OnboardingService {
         this.activeSpotlightElement = null;
         this.isActive = false;
 
-        this.steps = [
+        this.trSteps = [
             {
                 id: 'welcome',
                 badge: '🤖 SİBERBALIK • AKADEMİ REHBERİ',
@@ -60,6 +63,29 @@ class OnboardingService {
                 hint: '7 farklı renk ve havalı iskelet moduyla balığını kendi tarzına göre tasarla!'
             }
         ];
+        this.steps = this.getStepsForLocale();
+        window.addEventListener('caq-settings-changed', () => {
+            this.steps = this.getStepsForLocale();
+            if (this.isActive && this.overlayElement) {
+                this.renderLocaleStaticButtons();
+                this.updateStepView();
+            }
+        });
+    }
+
+    getStepsForLocale() {
+        return getOnboardingSteps(settingsService.getLang()) || this.trSteps;
+    }
+
+    renderLocaleStaticButtons() {
+        if (!this.overlayElement) return;
+        const isEn = settingsService.getLang() === 'en';
+        const pill = this.overlayElement.querySelector('.mascot-badge-pill');
+        if (pill) pill.innerText = isEn ? 'CYBERFISH' : 'SİBERBALIK';
+        const prevBtn = this.overlayElement.querySelector('#btn-onboarding-prev');
+        if (prevBtn) prevBtn.innerText = isEn ? '◀ BACK' : '◀ GERİ';
+        const skipBtn = this.overlayElement.querySelector('#btn-onboarding-skip');
+        if (skipBtn) skipBtn.innerText = isEn ? 'Skip' : 'Atla';
     }
 
     start(forceManual = false) {
@@ -69,6 +95,7 @@ class OnboardingService {
 
         if (this.isActive) return;
 
+        this.steps = this.getStepsForLocale();
         this.isActive = true;
         window.isOnboardingActive = true;
         document.body.classList.add('onboarding-active');
@@ -147,6 +174,11 @@ class OnboardingService {
 
         document.body.appendChild(overlay);
         this.overlayElement = overlay;
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-labelledby', 'onboarding-badge');
+        this.renderLocaleStaticButtons();
+        accessibilityService.openModal(overlay, () => this.close());
 
         // Button Listeners
         const btnNext = overlay.querySelector('#btn-onboarding-next');
@@ -196,12 +228,13 @@ class OnboardingService {
             btnPrev.style.visibility = this.currentStepIndex === 0 ? 'hidden' : 'visible';
         }
 
+        const isEn = settingsService.getLang() === 'en';
         if (btnNext) {
             if (isLastStep) {
-                btnNext.innerText = 'ANLADIM, BAŞLA! 🚀';
+                btnNext.innerText = `${t('understandStart')} 🚀`;
                 btnNext.classList.add('pulse-glow');
             } else {
-                btnNext.innerText = 'İLERİ ▶';
+                btnNext.innerText = isEn ? 'NEXT ▶' : 'İLERİ ▶';
                 btnNext.classList.remove('pulse-glow');
             }
         }
@@ -279,9 +312,11 @@ class OnboardingService {
 
         // Remove overlay with smooth fade
         if (this.overlayElement) {
-            this.overlayElement.classList.add('closing');
+            const el = this.overlayElement;
+            accessibilityService.closeModal(el);
+            el.classList.add('closing');
             setTimeout(() => {
-                if (this.overlayElement) {
+                if (this.overlayElement === el) {
                     this.overlayElement.remove();
                     this.overlayElement = null;
                 }

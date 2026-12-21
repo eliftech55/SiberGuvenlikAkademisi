@@ -1,4 +1,5 @@
 import { MiniGameScene } from './MiniGameScene';
+import { settingsService } from '../../services/settingsService';
 
 export class SocialEng extends MiniGameScene {
     constructor() {
@@ -124,11 +125,12 @@ export class SocialEng extends MiniGameScene {
         const btnY = this.phone.y + (this.screenH / 2) - 10;
         const btnW = 130;
         
+        const isEn = settingsService.getLang() === 'en';
         const suspiciousBtn = this.add.container(width / 2 - 80, btnY);
         const sBg = this.add.graphics();
         sBg.fillStyle(0xff4444, 1);
         sBg.fillRoundedRect(-btnW/2, -20, btnW, 40, 8);
-        const sText = this.add.text(0, 0, 'ŞÜPHELİ', { fontSize: '14px', fontStyle: 'bold', fill: '#fff' }).setOrigin(0.5);
+        const sText = this.add.text(0, 0, isEn ? 'SUSPICIOUS' : 'ŞÜPHELİ', { fontSize: '14px', fontStyle: 'bold', fill: '#fff' }).setOrigin(0.5);
         suspiciousBtn.add([sBg, sText]);
         suspiciousBtn.setSize(btnW, 40);
         suspiciousBtn.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.handleChoice(true));
@@ -138,7 +140,7 @@ export class SocialEng extends MiniGameScene {
         const gBg = this.add.graphics();
         gBg.fillStyle(0x00c853, 1);
         gBg.fillRoundedRect(-btnW/2, -20, btnW, 40, 8);
-        const gText = this.add.text(0, 0, 'GÜVENİLİR', { fontSize: '14px', fontStyle: 'bold', fill: '#fff' }).setOrigin(0.5);
+        const gText = this.add.text(0, 0, isEn ? 'TRUSTED' : 'GÜVENİLİR', { fontSize: '14px', fontStyle: 'bold', fill: '#fff' }).setOrigin(0.5);
         safeBtn.add([gBg, gText]);
         safeBtn.setSize(btnW, 40);
         safeBtn.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.handleChoice(false));
@@ -153,13 +155,18 @@ export class SocialEng extends MiniGameScene {
             this.correctAnswers++;
             this.updateScore(50);
             this.sound.play('sfx_level_up', { volume: 0.6 });
-            this.showGuideMessage("HARİKA! DOĞRU ANALİZ.");
+            const isEn = settingsService.getLang() === 'en';
+            this.showGuideMessage(isEn ? 'GREAT! ACCURATE ANALYSIS.' : 'HARİKA! DOĞRU ANALİZ.');
             this.currentMessageIndex++;
+            if (settingsService.isTeamMode() && this.currentMessageIndex < this.messages.length) {
+                const nextPlayer = settingsService.switchTurn();
+                settingsService.announce(isEn ? `Turn: ${nextPlayer}` : `Sıra: ${nextPlayer}`);
+            }
             this.time.delayedCall(1500, () => this.showNextMessage());
         } else {
             this.updateScore(-25);
             this.sound.play('sfx_error');
-            this.showGuideMessage("DİKKAT! BU BİR TUZAK OLABİLİR.");
+            this.showGuideMessage(settingsService.getLang() === 'en' ? 'WATCH OUT! THIS MIGHT BE A TRAP.' : 'DİKKAT! BU BİR TUZAK OLABİLİR.');
             this.cameras.main.shake(200, 0.01);
         }
     }

@@ -60,14 +60,22 @@ const config = {
 import { uiService } from './services/uiService';
 import { audioService } from './services/audioService';
 import { speechService } from './services/speechService';
+import { settingsService } from './services/settingsService';
+import { accessibilityService } from './services/accessibilityService';
 
 const game = new Phaser.Game(config);
 window.phaserGame = game;
 window.audioService = audioService;
 window.speechService = speechService;
+window.settingsService = settingsService;
+window.accessibilityService = accessibilityService;
 
-// Initialize Background Audio, Global UI & Speech Accessibility
+// Apply persisted accessibility / graphics / language settings before UI init
+settingsService.applyToDOM();
+
+// Initialize Background Audio, Global UI, Speech & Keyboard/SR Accessibility
 audioService.init();
+accessibilityService.init();
 uiService.init();
 speechService.init();
 

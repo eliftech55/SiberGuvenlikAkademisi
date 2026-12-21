@@ -2,6 +2,7 @@ import { MiniGameScene } from './MiniGameScene';
 import { getLocalProfile } from '../../services/authService';
 import { speechService, earButtonHTML } from '../../services/speechService';
 import { buildFishSVG, FISH_COLOR_PALETTES, normalizeFishColor, normalizeFishType } from '../../services/fishSvgBuilder';
+import { settingsService } from '../../services/settingsService';
 
 export class PrivacyConfigurator extends MiniGameScene {
     constructor() {
@@ -9,7 +10,8 @@ export class PrivacyConfigurator extends MiniGameScene {
     }
 
     create() {
-        this.createBaseUI('Sosyal Medya Gizlilik Yapılandırıcı');
+        const isEn = settingsService.getLang() === 'en';
+        this.createBaseUI(isEn ? 'Privacy Configurator' : 'Sosyal Medya Gizlilik Yapılandırıcı');
         const { width, height } = this.cameras.main;
 
         // Force hide Phaser-based guide fish and bubble in this scene (we use DOM instead)
@@ -111,15 +113,15 @@ export class PrivacyConfigurator extends MiniGameScene {
                         <p style="margin: 5px 0 0 0; opacity: 0.8; font-size: 14px;">Akademi Öğrencisi | Siber Koruyucu</p>
                     </div>
                     <div style="text-align: right;">
-                        <div style="font-size: 24px; font-weight: bold; color: #00f2ff;" id="ui-score">PUAN: ${this.score}</div>
-                        <div style="font-size: 12px; color: #f3ff00;">GİZLİLİK SKORU</div>
+                        <div style="font-size: 24px; font-weight: bold; color: #00f2ff;" id="ui-score">${settingsService.getLang() === 'en' ? 'SCORE' : 'PUAN'}: ${this.score}</div>
+                        <div style="font-size: 12px; color: #f3ff00;">${settingsService.getLang() === 'en' ? 'PRIVACY SCORE' : 'GİZLİLİK SKORU'}</div>
                     </div>
                 </div>
 
                 <!-- Tabs -->
                 <div style="display: flex; background: rgba(0,0,0,0.3); border-bottom: 1px solid rgba(0,242,255,0.2);">
-                    <button id="tab-settings" style="flex: 1; padding: 15px; background: ${this.currentTab === 'settings' ? 'rgba(0,242,255,0.2)' : 'transparent'}; border: none; color: white; cursor: pointer; border-bottom: 2px solid ${this.currentTab === 'settings' ? '#00f2ff' : 'transparent'};">GİZLİLİK AYARLARI</button>
-                    <button id="tab-posts" style="flex: 1; padding: 15px; background: ${this.currentTab === 'posts' ? 'rgba(0,242,255,0.2)' : 'transparent'}; border: none; color: white; cursor: pointer; border-bottom: 2px solid ${this.currentTab === 'posts' ? '#00f2ff' : 'transparent'};">PAYLAŞIMLARIM</button>
+                    <button id="tab-settings" style="flex: 1; padding: 15px; background: ${this.currentTab === 'settings' ? 'rgba(0,242,255,0.2)' : 'transparent'}; border: none; color: white; cursor: pointer; border-bottom: 2px solid ${this.currentTab === 'settings' ? '#00f2ff' : 'transparent'};">${settingsService.getLang() === 'en' ? 'PRIVACY SETTINGS' : 'GİZLİLİK AYARLARI'}</button>
+                    <button id="tab-posts" style="flex: 1; padding: 15px; background: ${this.currentTab === 'posts' ? 'rgba(0,242,255,0.2)' : 'transparent'}; border: none; color: white; cursor: pointer; border-bottom: 2px solid ${this.currentTab === 'posts' ? '#00f2ff' : 'transparent'};">${settingsService.getLang() === 'en' ? 'MY POSTS' : 'PAYLAŞIMLARIM'}</button>
                 </div>
 
                 <!-- Content Area -->
@@ -243,6 +245,9 @@ export class PrivacyConfigurator extends MiniGameScene {
             this.updateScore(100);
             this.sound.play('sfx_correct', { volume: 0.5 });
             this.completedPosts.add(pId);
+            if (settingsService.isTeamMode()) {
+                settingsService.switchTurn();
+            }
         } else {
             this.updateScore(-50);
             this.sound.play('sfx_error', { volume: 0.5 });
@@ -276,6 +281,9 @@ export class PrivacyConfigurator extends MiniGameScene {
             if (!this.completedSettings.has(sId)) {
                 this.updateScore(100);
                 this.completedSettings.add(sId);
+                if (settingsService.isTeamMode()) {
+                    settingsService.switchTurn();
+                }
             }
         } else {
             element.style.background = '#ff0000';
@@ -286,7 +294,7 @@ export class PrivacyConfigurator extends MiniGameScene {
             this.cameras.main.shake(100, 0.005);
         }
 
-        document.getElementById('ui-score').innerText = `PUAN: ${this.score}`;
+        document.getElementById('ui-score').innerText = `${settingsService.getLang() === 'en' ? 'SCORE' : 'PUAN'}: ${this.score}`;
         this.checkWinCondition();
     }
 
@@ -298,6 +306,9 @@ export class PrivacyConfigurator extends MiniGameScene {
 
     updateScore(amount) {
         this.score += amount;
+        if (settingsService.isTeamMode()) {
+            settingsService.recordTeamContribution(amount, amount > 0);
+        }
         // Super class UI score is updated in handleWin and creation, 
         // we update our custom HTML element manually
     }

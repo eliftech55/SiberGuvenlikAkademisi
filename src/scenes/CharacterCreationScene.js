@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { settingsService } from '../services/settingsService';
+import { t } from '../services/i18nService';
 import { createProfile, checkCodenameUnique, loginWithCodenameAndPassword, getLocalProfile } from '../services/authService';
 import { audioService } from '../services/audioService';
 import { openTeacherPanel } from '../services/teacherPanelService';
@@ -28,22 +30,44 @@ export class CharacterCreationScene extends Phaser.Scene {
         this.bgCliffs = this.add.tileSprite(width / 2, height / 2, width, height, 'bg_cliffs');
         this.bgCliffs.setAlpha(0.6).setScale(1.2);
 
-        this.createBubbles(width, height);
+        const lowGfx = settingsService.isLowGraphics();
+        if (!lowGfx) {
+            this.createBubbles(width, height);
+        }
         this.createSeaweed(width, height);
 
         const previewX = width * 0.7;
         const previewY = height / 2;
         
         this.glow = this.add.circle(previewX, previewY, 150, 0x00f2ff, 0.2);
-        this.tweens.add({ targets: this.glow, scale: 1.15, alpha: 0.3, duration: 2000, yoyo: true, loop: -1 });
+        if (lowGfx) {
+            this.glow.setVisible(false);
+        } else {
+            this.tweens.add({ targets: this.glow, scale: 1.15, alpha: 0.3, duration: 2000, yoyo: true, loop: -1 });
+        }
         
         this.fishPreview = this.add.sprite(previewX, previewY, getFishTextureKey({ color: this.selectedColor, type: this.selectedType }));
         this.fishPreview.setDisplaySize(210, 210);
         this.fishAnimator = new CuteFishAnimator(this, this.fishPreview, { color: this.selectedColor, type: this.selectedType }, 210);
         
-        this.tweens.add({ targets: this.fishPreview, y: previewY - 30, duration: 2500, ease: 'Sine.easeInOut', yoyo: true, loop: -1 });
+        if (!lowGfx) {
+            this.tweens.add({ targets: this.fishPreview, y: previewY - 30, duration: 2500, ease: 'Sine.easeInOut', yoyo: true, loop: -1 });
+        }
 
         this.setupUI();
+
+        this.onSettingsChanged = () => {
+            if (!this.scene) return;
+            const lowGfxNow = settingsService.isLowGraphics();
+            if (this.glow) this.glow.setVisible(!lowGfxNow);
+            if (this.scene.isActive() || this.scene.isPaused()) {
+                this.setupUI();
+            }
+        };
+        window.addEventListener('caq-settings-changed', this.onSettingsChanged);
+        this.events.once('shutdown', () => {
+            window.removeEventListener('caq-settings-changed', this.onSettingsChanged);
+        });
     }
 
     createSeaweed(width, height) {
@@ -70,39 +94,40 @@ export class CharacterCreationScene extends Phaser.Scene {
     }
 
     setupUI() {
+        const isEn = settingsService.getLang() === 'en';
         const overlay = document.getElementById('ui-overlay');
         overlay.innerHTML = `
             <div class="hud-panel" style="position: absolute; top: calc(50% + 42px); left: 10%; transform: translateY(-50%); width: 390px; max-height: calc(100vh - 100px); overflow-y: auto; padding: 35px; background: rgba(0, 15, 30, 0.95); border: 3px solid #00f2ff; border-radius: 20px; color: white; box-shadow: 0 0 30px rgba(0, 242, 255, 0.3);">
-                <h1 style="margin-top: 0; color: #f3ff00; text-transform: uppercase; letter-spacing: 3px; border-bottom: 2px solid #00f2ff; padding-bottom: 15px; font-size: 26px;">ÖĞRENCİ GİRİŞİ</h1>
+                <h1 style="margin-top: 0; color: #f3ff00; text-transform: uppercase; letter-spacing: 3px; border-bottom: 2px solid #00f2ff; padding-bottom: 15px; font-size: 26px;">${t('loginHeading')}</h1>
                 
                 <div style="margin: 15px 0;">
-                    <label for="char-name" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">KOD ADI:</label>
-                    <input type="text" id="char-name" class="cyber-input" style="width: 100%; padding: 12px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px; font-size: 18px;" placeholder="Adınızı yazın..." maxlength="15">
+                    <label for="char-name" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">${t('loginCodename')}</label>
+                    <input type="text" id="char-name" class="cyber-input" style="width: 100%; padding: 12px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px; font-size: 18px;" placeholder="${t('loginCodenamePlaceholder')}" maxlength="15">
                 </div>
 
                 <div style="margin: 15px 0;">
-                    <label for="student-password" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">ŞİFRE:</label>
-                    <input type="password" id="student-password" class="cyber-input" style="width: 100%; padding: 10px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px;" placeholder="Parolanız varsa girin">
+                    <label for="student-password" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">${t('loginPassword')}</label>
+                    <input type="password" id="student-password" class="cyber-input" style="width: 100%; padding: 10px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px;" placeholder="${t('loginPasswordPlaceholder')}">
                 </div>
                 <div style="margin: 12px 0;">
-                    <label for="char-type" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">SEVİMLİ BALIK TÜRÜ:</label>
+                    <label for="char-type" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">${t('loginFishType')}</label>
                     <select id="char-type" class="cyber-input" style="width: 100%; padding: 10px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px; cursor: pointer;">
-                        <option value="standard">Siber Balık</option>
-                        <option value="puffer">Balon Balığı</option>
-                        <option value="angler">Fener Balığı</option>
-                        <option value="clown">Palyaço Balığı</option>
+                        <option value="standard">${isEn ? 'Cyber Fish' : 'Siber Balık'}</option>
+                        <option value="puffer">${isEn ? 'Puffer Fish' : 'Balon Balığı'}</option>
+                        <option value="angler">${isEn ? 'Angler Fish' : 'Fener Balığı'}</option>
+                        <option value="clown">${isEn ? 'Clown Fish' : 'Palyaço Balığı'}</option>
                     </select>
                 </div>
                 <div style="margin: 12px 0;">
-                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #00f2ff;">BALIK RENGİ:</label>
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #00f2ff;">${t('loginFishColor')}</label>
                     <div id="login-color-picker" style="display: flex; gap: 10px; flex-wrap: wrap;">
                         ${['blue', 'green', 'orange', 'red', 'pink', 'brown', 'grey'].map(c =>
-                            `<button type="button" class="color-btn" data-color="${c}" aria-label="Renk: ${c}" style="width: 30px; height: 30px; border-radius: 50%; background: ${c}; cursor: pointer; border: 3px solid transparent; transition: all 0.2s;"></button>`
+                            `<button type="button" class="color-btn" data-color="${c}" aria-label="${isEn ? 'Color' : 'Renk'}: ${c}" style="width: 30px; height: 30px; border-radius: 50%; background: ${c}; cursor: pointer; border: 3px solid transparent; transition: all 0.2s;"></button>`
                         ).join('')}
                     </div>
                 </div>
-                <button id="btn-save" class="cyber-button" style="width: 100%; padding: 14px; background: #f3ff00; color: #001a33; border: none; font-weight: bold; font-size: 18px; border-radius: 10px; cursor: pointer; margin-top: 10px;">GİRİŞ YAP / BAŞLAT</button>
-                <button id="btn-teacher-access" type="button" class="header-button" style="width: 100%; margin-top: 10px;">👩‍🏫 ÖĞRETMEN PANELİ</button>
+                <button id="btn-save" class="cyber-button" style="width: 100%; padding: 14px; background: #f3ff00; color: #001a33; border: none; font-weight: bold; font-size: 18px; border-radius: 10px; cursor: pointer; margin-top: 10px;">${t('loginSubmit')}</button>
+                <button id="btn-teacher-access" type="button" class="header-button" style="width: 100%; margin-top: 10px;">${t('loginTeacherAccess')}</button>
                 <div id="status-msg" style="margin-top: 10px; text-align: center; font-size: 13px; color: #f3ff00;"></div>
             </div>
         `;
@@ -140,17 +165,17 @@ export class CharacterCreationScene extends Phaser.Scene {
             const password = document.getElementById('student-password')?.value || '';
             const msg = document.getElementById('status-msg');
             if (!name) {
-                msg.innerText = 'Lütfen kod adınızı girin.';
+                msg.innerText = t('loginErrName');
                 msg.style.color = '#ff6666';
                 return;
             }
             if (password.length < 6) {
-                msg.innerText = 'Şifre en az 6 karakter olmalıdır.';
+                msg.innerText = t('loginErrPass');
                 msg.style.color = '#ff6666';
                 return;
             }
 
-            msg.innerText = 'Hesap kontrol ediliyor...';
+            msg.innerText = t('loginChecking');
             msg.style.color = '#f3ff00';
 
             try {
@@ -164,7 +189,7 @@ export class CharacterCreationScene extends Phaser.Scene {
                 }
 
                 if (profile) {
-                    msg.innerText = 'Giriş başarılı! Kampüse geçiliyor...';
+                    msg.innerText = t('loginSuccess');
                     msg.style.color = '#00ff00';
                     this.time.delayedCall(500, () => {
                         overlay.innerHTML = '';
@@ -173,8 +198,8 @@ export class CharacterCreationScene extends Phaser.Scene {
                 }
             } catch (error) {
                 msg.innerText = error.code === 'auth/invalid-credential'
-                    ? 'Kod adı veya şifre hatalı.'
-                    : 'Hesap açılamadı. Lütfen tekrar deneyin.';
+                    ? t('loginErrAuth')
+                    : t('loginErrGeneric');
                 msg.style.color = '#ff6666';
             }
         };
@@ -207,6 +232,7 @@ export class CharacterCreationScene extends Phaser.Scene {
 
     update() {
         this.fishAnimator?.update();
+        if (settingsService.isLowGraphics()) return;
         this.bgCliffs.tilePositionX += 0.3;
         this.seaweedGroup.getChildren().forEach(sw => { sw.x -= 0.15; if (sw.x < -150) sw.x = 1174; });
     }

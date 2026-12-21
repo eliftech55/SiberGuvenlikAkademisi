@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { MiniGameScene } from './MiniGameScene';
 import { getLocalProfile } from '../../services/authService';
 import { applyFishAppearance, getFishTextureKey } from '../../services/fishAppearance';
+import { settingsService } from '../../services/settingsService';
+import { getQuizSceneTranslation } from '../../services/i18nService';
 
 /**
  * Ortak 10 duraklı harita oyunu. Her doğru cevap sonrası oyuncu kendi
@@ -28,14 +30,20 @@ export class QuizMapScene extends MiniGameScene {
         this.miniTargetPoint = null;
     }
 
+    getActiveConfig() {
+        const tr = getQuizSceneTranslation(this.scene.key, settingsService.getLang());
+        return tr ? { ...this.mapConfig, ...tr } : this.mapConfig;
+    }
+
     create() {
         const { width, height } = this.cameras.main;
-        this.createBaseUI(this.mapConfig.title);
+        const cfg = this.getActiveConfig();
+        this.createBaseUI(cfg.title);
         this.createSceneAtmosphere(width, height);
 
         const safeTop = 102;
         const titleSize = width < 1050 ? 22 : 26;
-        this.add.text(width / 2, safeTop, this.mapConfig.title, {
+        this.sceneTitleText = this.add.text(width / 2, safeTop, cfg.title, {
             fontSize: `${titleSize}px`, fill: '#f3ff00', fontStyle: 'bold',
             stroke: '#00111f', strokeThickness: 6
         }).setOrigin(0.5).setDepth(110);
@@ -46,10 +54,26 @@ export class QuizMapScene extends MiniGameScene {
         this.createJourneyMap(width, safeTop);
         this.questionPanel = this.add.container(width / 2, height / 2 + 60).setDepth(120);
         this.renderQuestion();
-        this.showGuideMessage(this.mapConfig.intro, { duration: 9000 });
+        this.showGuideMessage(cfg.intro, { duration: 9000 });
         if (this.guideFish) this.guideFish.setDepth(1000);
 
-        this.events.once('shutdown', () => this.cleanupMiniGame());
+        this.onSettingsChanged = () => {
+            if (!this.scene || (!this.scene.isActive() && !this.scene.isPaused())) return;
+            const latest = this.getActiveConfig();
+            const isEn = settingsService.getLang() === 'en';
+            if (this.sceneTitleText) this.sceneTitleText.setText(latest.title);
+            if (this.homeLabelText) this.homeLabelText.setText(isEn ? 'SAFE HOME' : 'GÜVENLİ EV');
+            this.updateMap();
+            if (!this.miniGameActive && !this.isGameOver) {
+                this.renderQuestion();
+            }
+        };
+        window.addEventListener('caq-settings-changed', this.onSettingsChanged);
+
+        this.events.once('shutdown', () => {
+            window.removeEventListener('caq-settings-changed', this.onSettingsChanged);
+            this.cleanupMiniGame();
+        });
     }
 
     createSceneAtmosphere() {}
@@ -95,7 +119,7 @@ export class QuizMapScene extends MiniGameScene {
             const node = this.add.container(x, rows[row]).setDepth(106);
             const tile = this.add.rectangle(0, 0, tileWidth, 31, theme.tile, 1)
                 .setStrokeStyle(2, theme.primary);
-            const label = this.add.text(0, 0, `PARÇA ${i + 1}`, {
+            const label = this.add.text(0, 0, `${settingsService.getLang() === 'en' ? 'STOP' : 'PARÇA'} ${i + 1}`, {
                 fontSize: '11px', fill: '#ffffff', fontStyle: 'bold'
             }).setOrigin(0.5);
             node.add([tile, label]);
@@ -108,7 +132,7 @@ export class QuizMapScene extends MiniGameScene {
         const home = this.add.circle(0, 0, 27, theme.secondary).setStrokeStyle(3, theme.primary);
         const homeIcon = this.add.text(0, -2, this.mapConfig.homeIcon || '⌂', { fontSize: '28px', fill: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5);
         this.homeMarker.add([home, homeIcon]);
-        this.add.text(1100, safeTop + 85, 'GÜVENLİ EV', { fontSize: '11px', fill: theme.text, fontStyle: 'bold' }).setOrigin(0.5).setDepth(108);
+        this.homeLabelText = this.add.text(1100, safeTop + 85, settingsService.getLang() === 'en' ? 'SAFE HOME' : 'GÜVENLİ EV', { fontSize: '11px', fill: theme.text, fontStyle: 'bold' }).setOrigin(0.5).setDepth(108);
 
         const fishData = getLocalProfile()?.metaData || { color: 'blue', type: 'standard' };
         this.mapFish = this.add.sprite(startX - 75, rows[0], getFishTextureKey(fishData), 2).setDepth(112);
@@ -123,20 +147,21 @@ export class QuizMapScene extends MiniGameScene {
     updateMap() {
         const theme = this.getTheme();
         const completed = this.questionIndex;
+        const isEn = settingsService.getLang() === 'en';
         this.mapNodes.forEach((node, index) => {
             const tile = node.getData('tile');
             const label = node.getData('label');
             if (index < completed) {
                 tile.setFillStyle(theme.secondary);
-                label.setText(`${this.mapConfig.mapIcon || '✓'} TAMAM`);
+                label.setText(`${this.mapConfig.mapIcon || '✓'} ${isEn ? 'DONE' : 'TAMAM'}`);
                 label.setColor('#ffffff');
             } else if (index === completed) {
                 tile.setFillStyle(theme.primary);
-                label.setText(`PARÇA ${index + 1}`);
+                label.setText(`${isEn ? 'STOP' : 'PARÇA'} ${index + 1}`);
                 label.setColor('#06283d');
             } else {
                 tile.setFillStyle(theme.tile);
-                label.setText(`PARÇA ${index + 1}`);
+                label.setText(`${isEn ? 'STOP' : 'PARÇA'} ${index + 1}`);
                 label.setColor('#ffffff');
             }
         });
@@ -155,19 +180,22 @@ export class QuizMapScene extends MiniGameScene {
                 targets: this.mapFish,
                 x: targetX,
                 y: targetY,
-                duration: 500,
+                duration: settingsService.isLowGraphics() ? 150 : 500,
                 ease: 'Sine.easeOut'
             });
         }
 
-        this.mapLabel.setText(`${completed}/10 parça tamamlandı  •  Hedef: Siber Balık'ın güvenli evi`);
+        this.mapLabel.setText(isEn
+            ? `${completed}/10 stops completed  •  Goal: Cyber Fish's Safe Home`
+            : `${completed}/10 parça tamamlandı  •  Hedef: Siber Balık'ın güvenli evi`);
     }
 
     renderQuestion() {
         const theme = this.getTheme();
+        const cfg = this.getActiveConfig();
         this.questionPanel.setVisible(true);
         this.questionPanel.removeAll(true);
-        const question = this.mapConfig.questions[this.questionIndex];
+        const question = cfg.questions[this.questionIndex];
         if (!question) return;
         this.answerLocked = false;
 
@@ -185,7 +213,7 @@ export class QuizMapScene extends MiniGameScene {
         this.questionPanel.add(illustrationPanel);
         this.drawQuestionIllustration(this.questionPanel, question, theme);
 
-        const chapter = this.add.text(-275, -216, this.mapConfig.chapterLabel || 'GÜVENLİ KARAR', {
+        const chapter = this.add.text(-275, -216, cfg.chapterLabel || (settingsService.getLang() === 'en' ? 'SAFE CHOICE' : 'GÜVENLİ KARAR'), {
             fontSize: '11px', fill: theme.text, fontStyle: 'bold',
             backgroundColor: 'rgba(0,0,0,0.25)', padding: { x: 8, y: 5 }
         }).setOrigin(0, 0.5);
@@ -245,51 +273,73 @@ export class QuizMapScene extends MiniGameScene {
 
     chooseOption(option, selected) {
         if (this.answerLocked || this.isGameOver || this.miniGameActive) return;
+        const isEn = settingsService.getLang() === 'en';
         if (option.correct) {
             this.answerLocked = true;
             this.updateScore(70);
             selected.setAlpha(0.75);
-            this.showGuideMessage('Harika! Doğru cevap. Şimdi haritada ilerlemek için mini oyunu oyna!', { duration: 3000 });
+            this.showGuideMessage(
+                isEn ? 'Awesome! Right answer. Now play the mini-game to swim forward!' : 'Harika! Doğru cevap. Şimdi haritada ilerlemek için mini oyunu oyna!',
+                { duration: 3000 }
+            );
             this.time.delayedCall(450, () => this.startMiniStage());
             return;
         }
 
         this.updateScore(-25);
-        this.feedbackText.setText(`Henüz değil: ${option.feedback}`);
+        this.feedbackText.setText(isEn ? `Not yet: ${option.feedback}` : `Henüz değil: ${option.feedback}`);
         this.feedbackText.setFill('#ffb4a2');
-        this.cameras.main.shake(180, 0.008);
-        this.showGuideMessage('Bu seçim Siber Balık için güvenli değil. İpucunu oku ve tekrar dene.', { isWarning: true, duration: 3500 });
+        if (!settingsService.isLowGraphics()) {
+            this.cameras.main.shake(180, 0.008);
+        }
+        this.showGuideMessage(
+            isEn ? 'Not safe for Cyber Fish. Read the hint and try again!' : 'Bu seçim Siber Balık için güvenli değil. İpucunu oku ve tekrar dene.',
+            { isWarning: true, duration: 3500 }
+        );
     }
 
     getMiniStageSpec() {
         const mode = this.mapConfig.miniGameMode || 'reef_dash';
+        const isEn = settingsService.getLang() === 'en';
         if (mode === 'treasure_catch') {
             return {
                 mode,
-                banner: '🪙 HAZİNE YAKALAMACA: Düşen 3 izinli hazineyi yakala! (Ok / A-D veya Tıkla)',
+                banner: isEn
+                    ? '🪙 TREASURE CATCH: Catch 3 permitted treasures! (Arrows / A-D or Click)'
+                    : '🪙 HAZİNE YAKALAMACA: Düşen 3 izinli hazineyi yakala! (Ok / A-D veya Tıkla)',
                 goodIcons: ['🪙', '💎', '📜'],
                 badIcons: ['🔒', '⛔'],
-                guideTip: 'Sağa sola hareket edip yukarıdan düşen 3 hazineyi yakala, kilitli tuzaklardan kaç!',
-                clearText: '✨ HAZİNE SANDIĞI DOLDU! +30 BONUS ✨'
+                guideTip: isEn
+                    ? 'Move left and right to catch 3 permitted treasures and dodge lock traps!'
+                    : 'Sağa sola hareket edip yukarıdan düşen 3 hazineyi yakala, kilitli tuzaklardan kaç!',
+                clearText: isEn ? '✨ CHEST FILLED! +30 BONUS ✨' : '✨ HAZİNE SANDIĞI DOLDU! +30 BONUS ✨'
             };
         }
         if (mode === 'mirror_orbs') {
             return {
                 mode,
-                banner: '🔮 GERÇEK IŞIK AVI: 3 Gerçek Küreyi (✦) topla, sahte yansımalardan (🎭) kaç!',
+                banner: isEn
+                    ? '🔮 TRUE LIGHT HUNT: Collect 3 Truth Orbs (✦), avoid fake reflections (🎭)!'
+                    : '🔮 GERÇEK IŞIK AVI: 3 Gerçek Küreyi (✦) topla, sahte yansımalardan (🎭) kaç!',
                 goodIcons: ['✦', '💡', '🔍'],
                 badIcons: ['🎭', '⚠️'],
-                guideTip: 'Parlayan 3 gerçek ışık küresini yakala ya da üzerine tıkla; sahte yansımalara dokunma!',
-                clearText: '✨ GERÇEK KANITLAR BULUNDU! +30 BONUS ✨'
+                guideTip: isEn
+                    ? 'Collect or click 3 glowing truth orbs; stay away from fake reflections!'
+                    : 'Parlayan 3 gerçek ışık küresini yakala ya da üzerine tıkla; sahte yansımalara dokunma!',
+                clearText: isEn ? '✨ REAL EVIDENCE FOUND! +30 BONUS ✨' : '✨ GERÇEK KANITLAR BULUNDU! +30 BONUS ✨'
             };
         }
         return {
             mode: 'reef_dash',
-            banner: '🪸 MERCAN DALGA OYUNU: 3 Destek İncisini Topla, Zorba Mürekkepten Kaç!',
+            banner: isEn
+                ? '🪸 CORAL WAVE DASH: Collect 3 Support Pearls, dodge bully ink!'
+                : '🪸 MERCAN DALGA OYUNU: 3 Destek İncisini Topla, Zorba Mürekkepten Kaç!',
             goodIcons: ['⭐', '🤝', '🛡️'],
             badIcons: ['👾', '💢'],
-            guideTip: 'Balığını yön tuşları veya fareyle yüzdür; 3 destek yıldızını topla, mürekkep tuzaklarından kaç!',
-            clearText: '✨ DESTEK İNCİLERİ TOPLANDI! +30 BONUS ✨'
+            guideTip: isEn
+                ? 'Swim with arrow keys or mouse; gather 3 support stars and avoid ink traps!'
+                : 'Balığını yön tuşları veya fareyle yüzdür; 3 destek yıldızını topla, mürekkep tuzaklarından kaç!',
+            clearText: isEn ? '✨ SUPPORT PEARLS GATHERED! +30 BONUS ✨' : '✨ DESTEK İNCİLERİ TOPLANDI! +30 BONUS ✨'
         };
     }
 
@@ -330,7 +380,7 @@ export class QuizMapScene extends MiniGameScene {
             fontSize: '14px', fill: '#f3ff00', fontStyle: 'bold'
         }).setOrigin(0, 0.5);
 
-        this.miniProgressText = this.add.text(this.arena.right - 140, this.arena.top + 31, `Toplanan: 0/${this.miniTargetNeeded}`, {
+        this.miniProgressText = this.add.text(this.arena.right - 140, this.arena.top + 31, `${settingsService.getLang() === 'en' ? 'Collected' : 'Toplanan'}: 0/${this.miniTargetNeeded}`, {
             fontSize: '14px', fill: '#69f0ae', fontStyle: 'bold'
         }).setOrigin(0.5);
 
@@ -463,17 +513,21 @@ export class QuizMapScene extends MiniGameScene {
             this.updateScore(10);
             this.sound.play('sfx_correct', { volume: 0.45 });
             if (this.miniProgressText) {
-                this.miniProgressText.setText(`Toplanan: ${this.miniCollected}/${this.miniTargetNeeded}`);
+                this.miniProgressText.setText(`${settingsService.getLang() === 'en' ? 'Collected' : 'Toplanan'}: ${this.miniCollected}/${this.miniTargetNeeded}`);
             }
-            this.showMiniBurst(x, y, '+10', '#69f0ae');
+            if (!settingsService.isLowGraphics()) {
+                this.showMiniBurst(x, y, '+10', '#69f0ae');
+            }
             if (this.miniCollected >= this.miniTargetNeeded) {
                 this.finishMiniStage(true);
             }
         } else {
             this.updateScore(-10);
             this.sound.play('sfx_error', { volume: 0.45 });
-            this.cameras.main.shake(150, 0.006);
-            this.showMiniBurst(x, y, '-10', '#ff6b81');
+            if (!settingsService.isLowGraphics()) {
+                this.cameras.main.shake(150, 0.006);
+                this.showMiniBurst(x, y, '-10', '#ff6b81');
+            }
         }
     }
 
@@ -507,7 +561,8 @@ export class QuizMapScene extends MiniGameScene {
 
         const cx = (this.arena.left + this.arena.right) / 2;
         const cy = (this.arena.top + this.arena.bottom) / 2;
-        const message = cleared ? this.miniSpec.clearText : '⏱️ ETAP TAMAMLANDI! YOLA DEVAM!';
+        const isEn = settingsService.getLang() === 'en';
+        const message = cleared ? this.miniSpec.clearText : (isEn ? '⏱️ STAGE COMPLETE! ONWARD!' : '⏱️ ETAP TAMAMLANDI! YOLA DEVAM!');
         const badge = this.add.text(cx, cy, message, {
             fontSize: '24px',
             fill: cleared ? '#f3ff00' : '#00f2ff',
@@ -522,9 +577,14 @@ export class QuizMapScene extends MiniGameScene {
         this.questionIndex += 1;
         this.updateMap();
 
+        if (this.questionIndex < this.getActiveConfig().questions.length && settingsService.isTeamMode()) {
+            const nextPlayer = settingsService.switchTurn();
+            settingsService.announce(isEn ? `Turn: ${nextPlayer}` : `Sıra: ${nextPlayer}`);
+        }
+
         this.time.delayedCall(950, () => {
             this.cleanupMiniGame();
-            if (this.questionIndex >= this.mapConfig.questions.length) {
+            if (this.questionIndex >= this.getActiveConfig().questions.length) {
                 this.reachHome();
             } else {
                 this.renderQuestion();
@@ -634,10 +694,14 @@ export class QuizMapScene extends MiniGameScene {
 
     reachHome() {
         this.updateMap();
-        if (this.homeMarker) {
+        if (this.homeMarker && !settingsService.isLowGraphics()) {
             this.tweens.add({ targets: this.homeMarker, scale: 1.25, duration: 400, yoyo: true });
         }
-        this.showGuideMessage('Tebrikler! Hem doğru kararlar verdin hem mini oyunları başarıp evine ulaştın!', { duration: 5000 });
+        const isEn = settingsService.getLang() === 'en';
+        this.showGuideMessage(
+            isEn ? 'Congratulations! You made smart choices, mastered every mini-game, and reached Safe Home!' : 'Tebrikler! Hem doğru kararlar verdin hem mini oyunları başarıp evine ulaştın!',
+            { duration: 5000 }
+        );
         this.time.delayedCall(1200, () => this.handleWin(this.mapConfig.badgeId));
     }
 }

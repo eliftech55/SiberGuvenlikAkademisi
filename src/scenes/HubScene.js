@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { settingsService } from '../services/settingsService';
+import { t, GAME_EN_META } from '../services/i18nService';
 import { getLocalProfile } from '../services/authService';
 import { uiService } from '../services/uiService';
 import { audioService } from '../services/audioService';
@@ -21,12 +23,15 @@ export class HubScene extends Phaser.Scene {
         const fishData = profile?.metaData || { color: 'blue', type: 'standard' };
 
         // 1. Backgrounds
+        const lowGfx = settingsService.isLowGraphics();
         this.bgMain = this.add.image(width / 2, height / 2, 'bg_main').setDisplaySize(width, height);
         this.bgCliffs = this.add.tileSprite(width / 2, height / 2, width, height, 'bg_cliffs');
-        this.bgCliffs.setAlpha(0.6).setScale(1.2).setDepth(0);
+        this.bgCliffs.setAlpha(lowGfx ? 0.35 : 0.6).setScale(1.2).setDepth(0);
 
         this.createSeaweed(width, height);
-        this.createBubbles(width, height);
+        if (!lowGfx) {
+            this.createBubbles(width, height);
+        }
 
         // 2. Player Fish
         this.player = this.physics.add.sprite(width / 2, 240, this.getFishFrame(fishData));
@@ -60,7 +65,9 @@ export class HubScene extends Phaser.Scene {
         });
 
         // 5. Speech Bubble
-        this.createSpeechBubble("Yön tuşları ile beni yönlendirerek bir oyun seçebilirsin.");
+        const hubGreeting = t('hubSpeech');
+        this.createSpeechBubble(hubGreeting);
+        settingsService.announce(hubGreeting);
 
         // 6. Global UI Integration
         uiService.setCurrentScene(this.scene.key);
@@ -69,8 +76,34 @@ export class HubScene extends Phaser.Scene {
         // Listen for global fish updates
         this.onFishUpdated = () => this.updatePlayerSprite();
         window.addEventListener('fish-updated', this.onFishUpdated);
+        this.onSettingsChanged = () => {
+            if (!this.scene) return;
+            const lowGfxNow = settingsService.isLowGraphics();
+            if (this.bgCliffs) this.bgCliffs.setAlpha(lowGfxNow ? 0.35 : 0.6);
+            if (this.bubbleEvent) {
+                this.bubbleEvent.paused = lowGfxNow;
+            } else if (!lowGfxNow) {
+                this.createBubbles(this.cameras.main.width, this.cameras.main.height);
+            }
+            if (Array.isArray(this.baitEntries)) {
+                const isEn = settingsService.getLang() === 'en';
+                this.baitEntries.forEach((entry) => {
+                    const displayName = (isEn && GAME_EN_META[entry.room.scene]?.name) ? GAME_EN_META[entry.room.scene].name : entry.room.name;
+                    let txt = displayName.toLocaleUpperCase(isEn ? 'en-US' : 'tr-TR');
+                    if (entry.isCompleted) {
+                        const scoreLine = entry.hasSavedScore
+                            ? `⭐ ${entry.savedScore} ${isEn ? 'Pts' : 'Puan'}`
+                            : (isEn ? '✓ Completed' : '✓ Tamamlandı');
+                        txt = `${txt}\n${scoreLine}`;
+                    }
+                    entry.title.setText(txt);
+                });
+            }
+        };
+        window.addEventListener('caq-settings-changed', this.onSettingsChanged);
         this.events.once('shutdown', () => {
             window.removeEventListener('fish-updated', this.onFishUpdated);
+            window.removeEventListener('caq-settings-changed', this.onSettingsChanged);
         });
 
         // 7. Controls (Arrow keys + WASD)
@@ -154,6 +187,7 @@ export class HubScene extends Phaser.Scene {
         const skills = this.cache.json.get('skills');
         const spacing = (width - 300) / (skills.rooms.length - 1);
 
+        this.baitEntries = [];
         skills.rooms.forEach((room, index) => {
             const isCompleted = Boolean(profile?.completedGames?.includes(room.scene));
             const savedScore = profile?.gameScores?.[room.scene];
@@ -170,10 +204,14 @@ export class HubScene extends Phaser.Scene {
             const hook = this.add.circle(0, 0, 18, isCompleted ? 0x64748b : 0xf3ff00)
                 .setStrokeStyle(isCompleted ? 2 : 3, isCompleted ? 0x94a3b8 : 0xffffff);
 
-            let labelText = room.name.toLocaleUpperCase('tr-TR');
+            const isEn = settingsService.getLang() === 'en';
+            const roomDisplayName = (isEn && GAME_EN_META[room.scene]?.name) ? GAME_EN_META[room.scene].name : room.name;
+            let labelText = roomDisplayName.toLocaleUpperCase(isEn ? 'en-US' : 'tr-TR');
             if (isCompleted) {
-                const scoreLine = hasSavedScore ? `⭐ ${savedScore} Puan` : '✓ Tamamlandı';
-                labelText = `${room.name.toLocaleUpperCase('tr-TR')}\n${scoreLine}`;
+                const scoreLine = hasSavedScore
+                    ? `⭐ ${savedScore} ${isEn ? 'Pts' : 'Puan'}`
+                    : (isEn ? '✓ Completed' : '✓ Tamamlandı');
+                labelText = `${labelText}\n${scoreLine}`;
             }
 
             const title = this.add.text(0, 58, labelText, {
@@ -195,26 +233,31 @@ export class HubScene extends Phaser.Scene {
             baitContainer.body.setOffset(-26, -26);
             baitContainer.setData('scene', room.scene);
             this.baitGroup.add(baitContainer);
+            this.baitEntries.push({ room, isCompleted, hasSavedScore, savedScore, title });
 
             if (isCompleted) {
                 baitContainer.setAlpha(0.55);
             } else {
                 baitContainer.setAlpha(1);
-                this.tweens.add({
-                    targets: glow,
-                    scale: 1.18,
-                    alpha: 0.45,
-                    duration: 1100,
-                    ease: 'Sine.easeInOut',
-                    yoyo: true,
-                    repeat: -1
-                });
+                if (!settingsService.isLowGraphics()) {
+                    this.tweens.add({
+                        targets: glow,
+                        scale: 1.18,
+                        alpha: 0.45,
+                        duration: 1100,
+                        ease: 'Sine.easeInOut',
+                        yoyo: true,
+                        repeat: -1
+                    });
+                }
             }
 
-            this.tweens.add({
-                targets: [baitContainer, line],
-                y: '+=20', duration: 2000 + Math.random() * 1000, ease: 'Sine.easeInOut', yoyo: true, loop: -1
-            });
+            if (!settingsService.isLowGraphics()) {
+                this.tweens.add({
+                    targets: [baitContainer, line],
+                    y: '+=20', duration: 2000 + Math.random() * 1000, ease: 'Sine.easeInOut', yoyo: true, loop: -1
+                });
+            }
         });
     }
 
@@ -229,9 +272,11 @@ export class HubScene extends Phaser.Scene {
     }
 
     createBubbles(width, height) {
-        this.time.addEvent({
+        if (this.bubbleEvent) return;
+        this.bubbleEvent = this.time.addEvent({
             delay: 400,
             callback: () => {
+                if (settingsService.isLowGraphics()) return;
                 const x = Phaser.Math.Between(0, width);
                 const bubble = this.add.image(x, height + 50, 'fish_atlas', 'bubble_a');
                 bubble.setScale(Phaser.Math.FloatBetween(0.3, 0.8)).setAlpha(0.4).setDepth(1);
@@ -271,7 +316,9 @@ export class HubScene extends Phaser.Scene {
             this.activeBubble.y = Math.max(120, this.player.y - 85);
         }
 
-        this.bgCliffs.tilePositionX += 0.4;
-        this.seaweedGroup.getChildren().forEach(sw => { sw.x -= 0.2; if (sw.x < -200) sw.x = 1224; });
+        if (!settingsService.isLowGraphics()) {
+            this.bgCliffs.tilePositionX += 0.4;
+            this.seaweedGroup.getChildren().forEach(sw => { sw.x -= 0.2; if (sw.x < -200) sw.x = 1224; });
+        }
     }
 }

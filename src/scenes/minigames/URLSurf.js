@@ -1,6 +1,7 @@
 import { MiniGameScene } from './MiniGameScene';
 import { speechService, earButtonHTML } from '../../services/speechService';
 import { applyFishAppearance, getFishTextureKey } from '../../services/fishAppearance';
+import { settingsService } from '../../services/settingsService';
 
 export class URLSurf extends MiniGameScene {
     constructor() {
@@ -8,7 +9,8 @@ export class URLSurf extends MiniGameScene {
     }
 
     create() {
-        this.createBaseUI('URL Sörfü');
+        const isEn = settingsService.getLang() === 'en';
+        this.createBaseUI(isEn ? 'URL Surf Game' : 'URL Sörfü');
         const { width, height } = this.cameras.main;
 
         // Reset and Prep Guide Fish
@@ -34,9 +36,10 @@ export class URLSurf extends MiniGameScene {
         this.lastFired = 0;
 
         // UI (Shifted down to avoid header)
-        this.levelText = this.add.text(width / 2, 110, 'SEVİYE: 1', { fontSize: '24px', fill: '#00f2ff', fontStyle: 'bold' }).setOrigin(0.5).setDepth(2100);
-        this.progressText = this.add.text(width / 2, 140, `Hedef: 0/${this.totalBadNeeded} Zararlı URL`, { fontSize: '18px', fill: '#ffffff' }).setOrigin(0.5).setDepth(2100);
-        this.livesText = this.add.text(width - 220, 120, 'CAN: ❤️❤️❤️', { fontSize: '22px', fill: '#ff0000', fontStyle: 'bold' }).setDepth(2100);
+        const isEnUI = settingsService.getLang() === 'en';
+        this.levelText = this.add.text(width / 2, 110, isEnUI ? 'LEVEL: 1' : 'SEVİYE: 1', { fontSize: '24px', fill: '#00f2ff', fontStyle: 'bold' }).setOrigin(0.5).setDepth(2100);
+        this.progressText = this.add.text(width / 2, 140, isEnUI ? `Target: 0/${this.totalBadNeeded} Harmful URLs` : `Hedef: 0/${this.totalBadNeeded} Zararlı URL`, { fontSize: '18px', fill: '#ffffff' }).setOrigin(0.5).setDepth(2100);
+        this.livesText = this.add.text(width - 220, 120, isEnUI ? 'LIVES: ❤️❤️❤️' : 'CAN: ❤️❤️❤️', { fontSize: '22px', fill: '#ff0000', fontStyle: 'bold' }).setDepth(2100);
 
         // Controls
         this.cursors = this.input.keyboard.createCursorKeys();
@@ -164,7 +167,10 @@ export class URLSurf extends MiniGameScene {
             overlay.style.pointerEvents = 'none';
         }
 
-        this.showGuideMessage("Kırmızı çerçeveli zararlı URL'leri lazerinle vur! Boşluk (Space) ile ateş et.");
+        const isEn = settingsService.getLang() === 'en';
+        this.showGuideMessage(isEn
+            ? "Blast red-framed harmful URLs with your laser! Press Space to fire."
+            : "Kırmızı çerçeveli zararlı URL'leri lazerinle vur! Boşluk (Space) ile ateş et.");
 
         this.spawnEvent = this.time.addEvent({
             delay: 1800,
@@ -250,18 +256,19 @@ export class URLSurf extends MiniGameScene {
         
         console.log(`URL Hit - Bubble Color: ${bubble?.strokeColor === 0x00ff00 ? 'GREEN' : 'RED'}`);
 
+        const isEn = settingsService.getLang() === 'en';
         if (isSafe) {
             // Penalty for hitting safe URLs (Green)
             this.updateScore(-60);
             this.takeDamage();
             this.showFloatingText(target.x, target.y, "-60", "#ff0000");
-            this.showGuideMessage("Hayır olamaz! O güvenilir bir siteydi!");
+            this.showGuideMessage(isEn ? "Oh no! That was a trusted website!" : "Hayır olamaz! O güvenilir bir siteydi!");
         } else {
             // Reward for hitting bad URLs (Red)
             this.updateScore(37);
             this.badUrlsHit++;
             this.showFloatingText(target.x, target.y, "+37", "#00ff00");
-            this.progressText.setText(`Hedef: ${this.badUrlsHit}/${this.totalBadNeeded} Zararlı URL`);
+            this.progressText.setText(isEn ? `Target: ${this.badUrlsHit}/${this.totalBadNeeded} Harmful URLs` : `Hedef: ${this.badUrlsHit}/${this.totalBadNeeded} Zararlı URL`);
             this.sound.play('sfx_correct', { volume: 0.4 });
             
             if (this.badUrlsHit >= this.totalBadNeeded) {
@@ -289,13 +296,18 @@ export class URLSurf extends MiniGameScene {
         }
 
         const { width, height } = this.cameras.main;
+        const isEn = settingsService.getLang() === 'en';
         this.currentLevel++;
         this.badUrlsHit = 0;
-        this.levelText.setText(`SEVİYE: ${this.currentLevel}`);
-        this.progressText.setText(`Hedef: 0/${this.totalBadNeeded} Zararlı URL`);
+        this.levelText.setText(isEn ? `LEVEL: ${this.currentLevel}` : `SEVİYE: ${this.currentLevel}`);
+        this.progressText.setText(isEn ? `Target: 0/${this.totalBadNeeded} Harmful URLs` : `Hedef: 0/${this.totalBadNeeded} Zararlı URL`);
+        if (settingsService.isTeamMode()) {
+            const nextPlayer = settingsService.switchTurn();
+            settingsService.announce(isEn ? `Level ${this.currentLevel} - Turn: ${nextPlayer}` : `Seviye ${this.currentLevel} - Sıra: ${nextPlayer}`);
+        }
         
         // Visual Feedback for Level Up
-        const levelUp = this.add.text(width / 2, height / 2, `SEVİYE ${this.currentLevel} BAŞLIYOR!`, {
+        const levelUp = this.add.text(width / 2, height / 2, isEn ? `LEVEL ${this.currentLevel} STARTING!` : `SEVİYE ${this.currentLevel} BAŞLIYOR!`, {
             fontSize: '48px', fill: '#f3ff00', fontStyle: 'bold', stroke: '#000', strokeThickness: 6
         }).setOrigin(0.5).setDepth(2500);
         
