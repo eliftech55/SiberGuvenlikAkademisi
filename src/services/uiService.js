@@ -1,4 +1,4 @@
-import { getLocalProfile, logout, exitTeacherTestMode, getLeaderboard, updateMetaData, updateLeaderboardPreference, addCustomBadge, removeCustomBadge } from './authService.js';
+import { getLocalProfile, hasActiveMemberSession, logout, exitTeacherTestMode, getLeaderboard, updateMetaData, updateLeaderboardPreference, addCustomBadge, removeCustomBadge } from './authService.js';
 import { audioService } from './audioService.js';
 import { speechService, earButtonHTML } from './speechService.js';
 import { ACADEMY_GAMES, computeActivitySuccess } from '../config/academyCatalog.js';
@@ -8,7 +8,7 @@ import { getLocalTeacher, teacherLogout } from './teacherService.js';
 import { settingsService } from './settingsService.js';
 import { t, getInstructionsMap, GAME_EN_META } from './i18nService.js';
 import { accessibilityService } from './accessibilityService.js';
-import { annotateGlossaryHTML } from '../config/glossaryData.js';
+import { annotateGlossaryHTML, GLOSSARY_CATEGORIES, GLOSSARY_TERMS } from '../config/glossaryData.js';
 import { ASSET_MANIFEST_ENTRIES } from '../config/assetManifest.js';
 import { renderRememberCardPreviewHTML, downloadRememberCardPNG, printRememberCard, getRememberRules } from './summaryCardService.js';
 
@@ -155,6 +155,7 @@ class UIService {
     init() {
         console.log("UIService: Global UI Initialized");
         this.manifestFilter = 'all';
+        this.glossaryCategory = 'all';
         this.setupEventListeners();
         this.applyLocale();
         this.updateHeader();
@@ -192,21 +193,26 @@ class UIService {
             if (el) el.textContent = text;
         };
         setTxt('skip-to-main', t('skipToMain'));
+        setTxt('header-guest-badge', t('loginRequiredBanner'));
         setTxt('header-student-label', t('studentLabel'));
         setTxt('header-xp-label', t('xpLabel'));
         setTxt('header-main-title', t('bannerTitle'));
         setTxt('btn-back-to-campus', t('backToCampus'));
-        setTxt('btn-keyboard-launcher', lang === 'en' ? '⌨️ ACTIVITIES' : '⌨️ ETKİNLİKLER');
+        setTxt('btn-menu-toggle', t('menuBtn'));
+        setTxt('btn-keyboard-launcher', t('activitiesBtn'));
         setTxt('btn-how-to-play', t('howToPlay'));
         setTxt('btn-glossary', t('glossaryBtn'));
         setTxt('btn-remember-card', t('rememberCardBtn'));
         setTxt('btn-team-mode', t('teamBtn'));
         setTxt('btn-manifest', t('manifestBtn'));
         setTxt('btn-a11y-settings', t('a11yBtn'));
-        setTxt('btn-lang-toggle', lang === 'en' ? '🌐 EN' : '🌐 TR');
+        setTxt('btn-lang-toggle', t('langMenuBtn'));
         setTxt('btn-teacher-panel', t('teacherPanelBtn'));
         setTxt('btn-teacher-guide', t('teacherGuideBtn'));
         setTxt('btn-logout', t('logoutBtn'));
+
+        const menuBtn = document.getElementById('btn-menu-toggle');
+        if (menuBtn) menuBtn.setAttribute('aria-label', t('menuBtnLabel'));
 
         const langBtn = document.getElementById('btn-lang-toggle');
         if (langBtn) langBtn.title = t('langToggleTitle');
@@ -239,7 +245,7 @@ class UIService {
         const bar = document.getElementById('team-hud-bar');
         if (!bar) return;
         const s = settingsService.get();
-        if (!s.teamMode) {
+        if (!s.teamMode || !hasActiveMemberSession()) {
             bar.style.display = 'none';
             return;
         }
@@ -254,19 +260,47 @@ class UIService {
         if (switchBtn) switchBtn.textContent = t('teamSwitchTurnBtn');
     }
 
-    setCurrentScene(sceneKey) {
-        this.currentScene = sceneKey;
+    updateMemberUIState() {
+        const isMember = hasActiveMemberSession();
+        const isTeacher = Boolean(getLocalTeacher()?.uid);
+        const isAuthScene = ['LoginScene', 'CharacterCreationScene'].includes(this.currentScene);
+        const canAccessActivities = isMember && !isAuthScene;
+
+        const guestBadge = document.getElementById('header-guest-badge');
+        const profileTrigger = document.getElementById('profile-trigger');
+        const xpPill = document.getElementById('header-xp-pill');
+        const logoutBtn = document.getElementById('btn-logout');
+        const kbBtn = document.getElementById('btn-keyboard-launcher');
+        const teamBtn = document.getElementById('btn-team-mode');
+        const howToBtn = document.getElementById('btn-how-to-play');
         const backBtn = document.getElementById('btn-back-to-campus');
+
+        if (guestBadge) guestBadge.style.display = isMember ? 'none' : '';
+        if (profileTrigger) {
+            profileTrigger.style.display = isMember ? '' : 'none';
+            profileTrigger.classList.toggle('disabled', !isMember);
+            profileTrigger.style.cursor = isMember ? 'pointer' : 'default';
+        }
+        if (xpPill) xpPill.style.display = isMember ? '' : 'none';
+        if (logoutBtn) logoutBtn.style.display = (isMember || isTeacher) ? '' : 'none';
+        if (kbBtn) kbBtn.style.display = canAccessActivities ? '' : 'none';
+        if (teamBtn) teamBtn.style.display = canAccessActivities ? '' : 'none';
+        if (howToBtn) howToBtn.style.display = canAccessActivities ? '' : 'none';
         if (backBtn) {
             const menuScenes = ['HubScene', 'LoginScene', 'CharacterCreationScene'];
-            backBtn.style.display = menuScenes.includes(sceneKey) ? 'none' : 'block';
+            backBtn.style.display = (canAccessActivities && !menuScenes.includes(this.currentScene)) ? 'block' : 'none';
         }
 
-        const kbBtn = document.getElementById('btn-keyboard-launcher');
-        if (kbBtn) {
-            const loggedInMenuScenes = ['LoginScene', 'CharacterCreationScene'];
-            kbBtn.style.display = loggedInMenuScenes.includes(sceneKey) ? 'none' : '';
-        }
+        ['btn-teacher-guide', 'btn-teacher-panel'].forEach(id => {
+            const button = document.getElementById(id);
+            if (button) button.style.display = isTeacher ? '' : 'none';
+        });
+    }
+
+    setCurrentScene(sceneKey) {
+        this.currentScene = sceneKey;
+        this.updateMemberUIState();
+        this.renderTeamHud();
 
         const container = document.getElementById('game-container');
         if (container) {
@@ -276,21 +310,11 @@ class UIService {
             const label = (lang === 'en' ? enName : trName) || t('appTitle');
             container.setAttribute('aria-label', `${label} — ${lang === 'en' ? 'Game Area' : 'Oyun Alanı'}`);
         }
-
-        const profileTrigger = document.getElementById('profile-trigger');
-        if (profileTrigger) {
-            profileTrigger.classList.remove('disabled');
-            profileTrigger.style.cursor = 'pointer';
-        }
     }
 
     updateHeader() {
+        this.updateMemberUIState();
         const profile = getLocalProfile();
-        const isTeacher = Boolean(getLocalTeacher()?.uid);
-        ['btn-teacher-guide', 'btn-teacher-panel'].forEach(id => {
-            const button = document.getElementById(id);
-            if (button) button.style.display = isTeacher ? '' : 'none';
-        });
         if (!profile) return;
         
         const codenameEls = [document.getElementById('header-codename'), document.getElementById('prof-codename')];
@@ -498,10 +522,79 @@ class UIService {
             btn.onclick = closeProfileModal;
         });
 
+        // Header Dropdown Menu (#academy-menu-wrap)
+        const menuToggleBtn = document.getElementById('btn-menu-toggle');
+        const dropdownMenu = document.getElementById('academy-dropdown-menu');
+        const closeMenu = (restoreFocus = false) => {
+            if (!dropdownMenu || dropdownMenu.hidden) return;
+            dropdownMenu.hidden = true;
+            if (menuToggleBtn) {
+                menuToggleBtn.setAttribute('aria-expanded', 'false');
+                if (restoreFocus) menuToggleBtn.focus();
+            }
+        };
+        const getVisibleMenuItems = () => {
+            if (!dropdownMenu) return [];
+            return Array.from(dropdownMenu.querySelectorAll('.dropdown-menu-item'))
+                .filter((el) => el.style.display !== 'none' && !el.disabled);
+        };
+        const openMenu = () => {
+            if (!dropdownMenu || !menuToggleBtn) return;
+            this.updateMemberUIState();
+            dropdownMenu.hidden = false;
+            menuToggleBtn.setAttribute('aria-expanded', 'true');
+            const items = getVisibleMenuItems();
+            if (items.length > 0) {
+                window.setTimeout(() => items[0].focus(), 10);
+            }
+        };
+        this.closeHeaderMenu = closeMenu;
+
+        if (menuToggleBtn && dropdownMenu) {
+            menuToggleBtn.onclick = (e) => {
+                e.stopPropagation();
+                if (dropdownMenu.hidden) openMenu();
+                else closeMenu(false);
+            };
+            menuToggleBtn.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    openMenu();
+                }
+            });
+            dropdownMenu.addEventListener('keydown', (e) => {
+                const items = getVisibleMenuItems();
+                const idx = items.indexOf(document.activeElement);
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeMenu(true);
+                } else if (e.key === 'ArrowDown' && items.length > 0) {
+                    e.preventDefault();
+                    items[(idx + 1) % items.length].focus();
+                } else if (e.key === 'ArrowUp' && items.length > 0) {
+                    e.preventDefault();
+                    items[(idx - 1 + items.length) % items.length].focus();
+                } else if (e.key === 'Home' && items.length > 0) {
+                    e.preventDefault();
+                    items[0].focus();
+                } else if (e.key === 'End' && items.length > 0) {
+                    e.preventDefault();
+                    items[items.length - 1].focus();
+                }
+            });
+            document.addEventListener('click', (e) => {
+                if (!dropdownMenu.hidden && !dropdownMenu.contains(e.target) && e.target !== menuToggleBtn) {
+                    closeMenu(false);
+                }
+            });
+        }
+
         // Language Quick Toggle
         const langToggleBtn = document.getElementById('btn-lang-toggle');
         if (langToggleBtn) {
             langToggleBtn.onclick = () => {
+                closeMenu(false);
                 const next = settingsService.toggleLang();
                 settingsService.announce(next.lang === 'en' ? 'Language switched to English' : 'Dil Türkçe olarak değiştirildi');
             };
@@ -538,6 +631,7 @@ class UIService {
                 accessibilityService.closeModal(modal);
             };
             btn.onclick = () => {
+                if (this.closeHeaderMenu) this.closeHeaderMenu(false);
                 onOpen(modal, closeFn);
             };
             modal.querySelectorAll('.a11y-modal-close, .close-modal').forEach((closeBtn) => {
@@ -574,6 +668,10 @@ class UIService {
         });
 
         wireSimpleModal('btn-team-mode', 'team-modal', (modal, closeFn) => {
+            if (!hasActiveMemberSession()) {
+                settingsService.announce(t('loginRequiredMsg'));
+                return;
+            }
             this.renderTeamModal();
             modal.style.display = 'flex';
             this.toggleGamePause(true);
@@ -581,16 +679,26 @@ class UIService {
         });
 
         wireSimpleModal('btn-keyboard-launcher', 'keyboard-launcher-modal', (modal, closeFn) => {
+            if (!hasActiveMemberSession()) {
+                settingsService.announce(t('loginRequiredMsg'));
+                document.getElementById('char-name')?.focus();
+                return;
+            }
             this.renderKeyboardLauncher(closeFn);
             modal.style.display = 'flex';
             this.toggleGamePause(true);
             accessibilityService.openModal(modal, closeFn);
         });
 
-        // Keyboard shortcut Alt+G for Keyboard Launcher
+        // Keyboard shortcut Alt+G for Keyboard Launcher (only after member login)
         document.addEventListener('keydown', (e) => {
             if (e.altKey && (e.key === 'g' || e.key === 'G')) {
                 e.preventDefault();
+                if (!hasActiveMemberSession() || ['LoginScene', 'CharacterCreationScene'].includes(this.currentScene)) {
+                    settingsService.announce(t('loginRequiredMsg'));
+                    document.getElementById('char-name')?.focus();
+                    return;
+                }
                 document.getElementById('btn-keyboard-launcher')?.click();
             }
         });
@@ -656,8 +764,7 @@ class UIService {
             glossarySearch.addEventListener('keydown', stop);
             glossarySearch.addEventListener('keyup', stop);
             glossarySearch.addEventListener('input', () => {
-                const grid = document.getElementById('glossary-grid');
-                if (grid) grid.innerHTML = accessibilityService.renderGlossaryCardsHTML(glossarySearch.value);
+                this.updateGlossaryGrid();
             });
         }
 
@@ -1187,15 +1294,49 @@ class UIService {
         }
     }
 
+    updateGlossaryGrid() {
+        const search = document.getElementById('glossary-search');
+        const grid = document.getElementById('glossary-grid');
+        const countEl = document.getElementById('glossary-count-note');
+        const cat = this.glossaryCategory || 'all';
+        if (grid) grid.innerHTML = accessibilityService.renderGlossaryCardsHTML(search?.value || '', cat);
+        if (countEl) {
+            const shown = grid ? grid.querySelectorAll('.glossary-card').length : 0;
+            const lang = settingsService.getLang();
+            countEl.textContent = lang === 'en'
+                ? `${shown} / ${GLOSSARY_TERMS.length} terms`
+                : `${shown} / ${GLOSSARY_TERMS.length} terim`;
+        }
+    }
+
     renderGlossaryModal() {
         const title = document.getElementById('glossary-modal-title');
         const lead = document.getElementById('glossary-modal-lead');
         const search = document.getElementById('glossary-search');
-        const grid = document.getElementById('glossary-grid');
+        const filterHost = document.getElementById('glossary-category-filters');
+        const lang = settingsService.getLang();
+
         if (title) title.textContent = t('glossaryTitle');
         if (lead) lead.textContent = t('glossaryLead');
         if (search) search.placeholder = t('glossarySearchPlaceholder');
-        if (grid) grid.innerHTML = accessibilityService.renderGlossaryCardsHTML(search?.value || '');
+
+        if (filterHost) {
+            const activeCat = this.glossaryCategory || 'all';
+            filterHost.innerHTML = GLOSSARY_CATEGORIES.map((c) => `
+                <button type="button" class="manifest-filter-btn glossary-cat-btn ${c.key === activeCat ? 'active' : ''}" data-glossary-cat="${c.key}">
+                    ${lang === 'en' ? c.labelEn : c.labelTr}
+                </button>
+            `).join('');
+            filterHost.querySelectorAll('.glossary-cat-btn').forEach((btn) => {
+                btn.onclick = () => {
+                    this.glossaryCategory = btn.getAttribute('data-glossary-cat') || 'all';
+                    filterHost.querySelectorAll('.glossary-cat-btn').forEach((b) => b.classList.toggle('active', b === btn));
+                    this.updateGlossaryGrid();
+                };
+            });
+        }
+
+        this.updateGlossaryGrid();
     }
 
     renderTeamModal() {
@@ -1237,6 +1378,7 @@ class UIService {
     }
 
     renderKeyboardLauncher(closeFn = null) {
+        if (!hasActiveMemberSession()) return;
         const title = document.getElementById('kb-launcher-title');
         const lead = document.getElementById('kb-launcher-lead');
         const grid = document.getElementById('kb-launcher-grid');
@@ -1269,6 +1411,10 @@ class UIService {
 
         grid.querySelectorAll('[data-launch-scene]').forEach((btn) => {
             btn.onclick = () => {
+                if (!hasActiveMemberSession()) {
+                    settingsService.announce(t('loginRequiredMsg'));
+                    return;
+                }
                 const sceneKey = btn.getAttribute('data-launch-scene');
                 const modal = document.getElementById('keyboard-launcher-modal');
                 if (closeFn) closeFn();

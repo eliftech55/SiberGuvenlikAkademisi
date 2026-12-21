@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { settingsService } from '../services/settingsService';
 import { t, GAME_EN_META } from '../services/i18nService';
-import { getLocalProfile } from '../services/authService';
+import { getLocalProfile, hasActiveMemberSession } from '../services/authService';
 import { uiService } from '../services/uiService';
 import { audioService } from '../services/audioService';
 import { onboardingService } from '../services/onboardingService';
@@ -15,6 +15,11 @@ export class HubScene extends Phaser.Scene {
     }
 
     create() {
+        if (!hasActiveMemberSession()) {
+            settingsService.announce(t('loginRequiredMsg'));
+            this.scene.start('CharacterCreationScene');
+            return;
+        }
         // Start background ambient music
         audioService.playBGM();
 

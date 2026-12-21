@@ -53,6 +53,22 @@ export const getLocalProfile = () => {
     }
 };
 
+export const hasActiveMemberSession = () => {
+    const profile = getLocalProfile();
+    if (!profile || typeof profile.codename !== 'string' || !profile.codename.trim()) {
+        return false;
+    }
+    if (profile.isTeacherTestProfile) {
+        try {
+            const teacher = JSON.parse(localStorage.getItem('cyber_academy_teacher') || 'null');
+            return Boolean(teacher?.uid);
+        } catch {
+            return false;
+        }
+    }
+    return Boolean(profile.authUid || profile.id);
+};
+
 export const getAllLocalAccounts = () => {
     try {
         const data = localStorage.getItem(ACCOUNTS_KEY);

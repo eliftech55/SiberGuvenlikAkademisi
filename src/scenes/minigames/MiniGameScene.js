@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { getLocalProfile, awardBadge, completeGame } from '../../services/authService';
+import { getLocalProfile, awardBadge, completeGame, hasActiveMemberSession } from '../../services/authService';
 import { uiService } from '../../services/uiService';
 import { audioService } from '../../services/audioService';
 import { earButtonHTML } from '../../services/speechService';
@@ -17,6 +17,11 @@ export class MiniGameScene extends Phaser.Scene {
     }
 
     init() {
+        if (!hasActiveMemberSession()) {
+            settingsService.announce(t('loginRequiredMsg'));
+            this.time.delayedCall(0, () => this.scene.start('CharacterCreationScene'));
+            return;
+        }
         this.score = 0;
         this.isGameOver = false;
         this.activeBubble = null;

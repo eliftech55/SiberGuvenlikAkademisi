@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { getLocalProfile } from '../services/authService';
+import { hasActiveMemberSession } from '../services/authService';
 import { audioService } from '../services/audioService';
 
 export class BootScene extends Phaser.Scene {
@@ -98,9 +98,8 @@ export class BootScene extends Phaser.Scene {
             }
         });
 
-        // If user already has an active profile, jump straight to campus HubScene!
-        const profile = getLocalProfile();
-        if (profile && profile.codename) {
+        // If user already has an authenticated active profile, jump to campus HubScene!
+        if (hasActiveMemberSession()) {
             this.scene.start('HubScene');
         } else {
             this.scene.start('CharacterCreationScene');

@@ -185,8 +185,10 @@ class AccessibilityService {
 
         const lang = settingsService.getLang();
         const title = lang === 'en' ? entry.termEn : entry.termTr;
+        const simple = lang === 'en' ? (entry.simpleEn || entry.defEn) : (entry.simpleTr || entry.defTr);
         const def = lang === 'en' ? entry.defEn : entry.defTr;
         const example = lang === 'en' ? entry.exampleEn : entry.exampleTr;
+        const tip = lang === 'en' ? (entry.tipEn || '') : (entry.tipTr || '');
         const category = lang === 'en' ? entry.categoryEn : entry.categoryTr;
 
         this.activeTermBtn = termBtn;
@@ -194,12 +196,14 @@ class AccessibilityService {
 
         this.tooltipEl.innerHTML = `
             <div class="glossary-tip-head">
-                <span class="glossary-tip-cat">${category}</span>
-                ${earButtonHTML(`${title}. ${def}. ${example}`, { title: lang === 'en' ? 'Listen to definition' : 'Tanımı sesli dinle' })}
+                <span class="glossary-tip-cat">${entry.icon || '📘'} ${category}</span>
+                ${earButtonHTML(`${title}. ${simple}. ${def}. ${tip}`, { title: lang === 'en' ? 'Listen to definition' : 'Tanımı sesli dinle' })}
             </div>
             <div class="glossary-tip-title">${title}</div>
+            <div class="glossary-tip-simple"><b>${lang === 'en' ? 'In short:' : 'Kısaca:'}</b> ${simple}</div>
             <p class="glossary-tip-def">${def}</p>
-            <div class="glossary-tip-ex">${example}</div>
+            <div class="glossary-tip-ex"><b>${lang === 'en' ? 'Example:' : 'Örnek:'}</b> ${example}</div>
+            ${tip ? `<div class="glossary-tip-tip">💡 ${tip}</div>` : ''}
         `;
         this.tooltipEl.style.display = 'block';
 
@@ -237,16 +241,21 @@ class AccessibilityService {
         }
     }
 
-    renderGlossaryCardsHTML(query = '') {
+    renderGlossaryCardsHTML(query = '', categoryKey = 'all') {
         const lang = settingsService.getLang();
         const q = (query || '').trim().toLowerCase();
         const filtered = GLOSSARY_TERMS.filter((item) => {
+            if (categoryKey && categoryKey !== 'all' && item.catKey !== categoryKey) return false;
             if (!q) return true;
             return (
                 item.termTr.toLowerCase().includes(q) ||
                 item.termEn.toLowerCase().includes(q) ||
+                (item.simpleTr || '').toLowerCase().includes(q) ||
+                (item.simpleEn || '').toLowerCase().includes(q) ||
                 item.defTr.toLowerCase().includes(q) ||
                 item.defEn.toLowerCase().includes(q) ||
+                item.exampleTr.toLowerCase().includes(q) ||
+                item.exampleEn.toLowerCase().includes(q) ||
                 item.categoryTr.toLowerCase().includes(q) ||
                 item.categoryEn.toLowerCase().includes(q)
             );
@@ -258,18 +267,25 @@ class AccessibilityService {
 
         return filtered.map((item) => {
             const term = lang === 'en' ? item.termEn : item.termTr;
+            const simple = lang === 'en' ? (item.simpleEn || item.defEn) : (item.simpleTr || item.defTr);
             const def = lang === 'en' ? item.defEn : item.defTr;
             const ex = lang === 'en' ? item.exampleEn : item.exampleTr;
+            const tip = lang === 'en' ? (item.tipEn || '') : (item.tipTr || '');
             const cat = lang === 'en' ? item.categoryEn : item.categoryTr;
+            const ttsFull = `${term}. ${simple}. ${def}. ${ex}. ${tip}`;
             return `
                 <article class="glossary-card" tabindex="0">
                     <div class="glossary-card-head">
-                        <span class="glossary-tip-cat">${cat}</span>
-                        ${earButtonHTML(`${term}. ${def}. ${ex}`, { title: lang === 'en' ? 'Listen to term' : 'Terimi sesli dinle' })}
+                        <span class="glossary-tip-cat">${item.icon || '📘'} ${cat}</span>
+                        ${earButtonHTML(ttsFull, { title: lang === 'en' ? 'Listen to term' : 'Terimi sesli dinle' })}
                     </div>
-                    <h4>${term}</h4>
+                    <h4>${item.icon || ''} ${term}</h4>
+                    <div class="glossary-simple-pill">
+                        <span>🌟 <b>${lang === 'en' ? 'Kid-Friendly Summary:' : 'Basitçe Ne Demek?'}</b> ${simple}</span>
+                    </div>
                     <p>${def}</p>
-                    <small>${ex}</small>
+                    <div class="glossary-example-box"><b>${lang === 'en' ? 'Real-Life Example:' : 'Günlük Örnek:'}</b> ${ex}</div>
+                    ${tip ? `<div class="glossary-tip-banner">🐠 <b>${lang === 'en' ? 'CyberFish Tip:' : 'SiberBalık İpucu:'}</b> ${tip}</div>` : ''}
                 </article>
             `;
         }).join('');

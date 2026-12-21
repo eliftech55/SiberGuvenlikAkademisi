@@ -14,11 +14,12 @@
 
     <header id="global-header" role="banner">
         <div class="header-left">
-            <div id="profile-trigger" class="header-item clickable" role="button" tabindex="0" aria-label="Akademi Karnesi, Rozetler ve Karakter Profili">
+            <div id="header-guest-badge" class="header-item header-guest-badge">🔒 Üye Girişi Gerekli</div>
+            <div id="profile-trigger" class="header-item clickable" role="button" tabindex="0" aria-label="Akademi Karnesi, Rozetler ve Karakter Profili" style="display: none;">
                 <span id="header-student-label" class="label">⚙️ ÖĞRENCİ:</span>
                 <span id="header-codename" class="value">Aday</span>
             </div>
-            <div class="header-item" aria-label="Toplam deneyim puanı">
+            <div id="header-xp-pill" class="header-item" aria-label="Toplam deneyim puanı" style="display: none;">
                 <span id="header-xp-label" class="label">XP:</span>
                 <span id="header-xp" class="value">0</span>
             </div>
@@ -30,21 +31,27 @@
 
         <nav class="header-right" aria-label="Akademi kontrolleri">
             <button id="btn-back-to-campus" class="header-button back-btn" style="display: none;" type="button">🏠 KAMPÜSE DÖN</button>
-            <button id="btn-keyboard-launcher" class="header-button" type="button" title="Klavye ile Etkinlik Seç (Alt+G)">⌨️ ETKİNLİKLER</button>
-            <button id="btn-how-to-play" class="header-button" type="button">❓ NASIL OYNANIR?</button>
-            <button id="btn-glossary" class="header-button" type="button">📖 SÖZLÜK</button>
-            <button id="btn-remember-card" class="header-button" type="button">🪪 ÖZET KART</button>
-            <button id="btn-team-mode" class="header-button" type="button">👥 TAKIM</button>
-            <button id="btn-manifest" class="header-button" type="button">📜 LİSANSLAR</button>
-            <button id="btn-a11y-settings" class="header-button" type="button">♿ ERİŞİM</button>
-            <button id="btn-lang-toggle" class="header-button" type="button" aria-label="Dili değiştir">🌐 TR</button>
+            <div id="academy-menu-wrap" class="academy-menu-wrap">
+                <button id="btn-menu-toggle" class="header-button menu-toggle-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="academy-dropdown-menu">☰ MENÜ ▾</button>
+                <div id="academy-dropdown-menu" class="academy-dropdown-menu" role="menu" aria-labelledby="btn-menu-toggle" hidden>
+                    <button id="btn-keyboard-launcher" class="dropdown-menu-item" type="button" role="menuitem" title="Klavye ile Etkinlik Seç (Alt+G)" style="display: none;">🎮 Etkinlikler</button>
+                    <button id="btn-how-to-play" class="dropdown-menu-item" type="button" role="menuitem">❓ Nasıl Oynanır?</button>
+                    <button id="btn-glossary" class="dropdown-menu-item" type="button" role="menuitem">📖 Sözlük</button>
+                    <button id="btn-remember-card" class="dropdown-menu-item" type="button" role="menuitem">🪪 Özet Kartları</button>
+                    <button id="btn-team-mode" class="dropdown-menu-item" type="button" role="menuitem" style="display: none;">👥 Takım Modu</button>
+                    <div class="dropdown-divider" role="separator"></div>
+                    <button id="btn-manifest" class="dropdown-menu-item" type="button" role="menuitem">📜 Lisanslar</button>
+                    <button id="btn-a11y-settings" class="dropdown-menu-item" type="button" role="menuitem">♿ Erişim</button>
+                    <button id="btn-lang-toggle" class="dropdown-menu-item" type="button" role="menuitem" aria-label="Dili değiştir">🌐 TR</button>
+                </div>
+            </div>
             <button id="btn-teacher-panel" class="header-button" type="button">👩‍🏫 ÖĞRETMEN PANELİ</button>
             <button id="btn-teacher-guide" class="header-button" type="button">👩‍🏫 ÖĞRETMEN KILAVUZU</button>
             <div class="volume-control">
                 <button id="vol-icon" type="button" class="vol-icon-btn" aria-label="Sesi aç veya kapat">🔊</button>
                 <input type="range" id="vol-slider" min="0" max="1" step="0.1" value="0.3" aria-label="Ses seviyesi">
             </div>
-            <button id="btn-logout" class="header-button logout" type="button">OTURUMU KAPAT</button>
+            <button id="btn-logout" class="header-button logout" type="button" style="display: none;">OTURUMU KAPAT</button>
         </nav>
     </header>
 
@@ -374,7 +381,11 @@
             <button type="button" class="a11y-modal-close close-modal" aria-label="Terim sözlüğünü kapat">&times;</button>
             <h2 id="glossary-modal-title" style="color: #00f2ff; border-bottom: 2px solid #00f2ff; padding-bottom: 10px;">📖 SİBER GÜVENLİK TERİM SÖZLÜĞÜ</h2>
             <p id="glossary-modal-lead" class="modal-lead-note"></p>
-            <input type="search" id="glossary-search" class="cyber-input" style="width: 100%; margin-bottom: 14px;" placeholder="Terim ara..." aria-label="Terim sözlüğünde ara" />
+            <div class="glossary-toolbar">
+                <div id="glossary-category-filters" class="manifest-filters" role="group" aria-label="Sözlük kategori filtresi"></div>
+                <span id="glossary-count-note" class="glossary-count-note"></span>
+            </div>
+            <input type="search" id="glossary-search" class="cyber-input" style="width: 100%; margin: 10px 0 14px;" placeholder="Terim ara..." aria-label="Terim sözlüğünde ara" />
             <div id="glossary-grid" class="glossary-grid"></div>
         </div>
     </div>

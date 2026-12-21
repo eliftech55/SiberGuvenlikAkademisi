@@ -1,6 +1,8 @@
 import { MiniGameScene } from './MiniGameScene';
 import { speechService, earButtonHTML } from '../../services/speechService';
 import { settingsService } from '../../services/settingsService';
+import { getLocalProfile } from '../../services/authService';
+import { buildFishSVG, FISH_COLOR_PALETTES, normalizeFishColor, normalizeFishType } from '../../services/fishSvgBuilder';
 
 const TURKISH_CHAR_REGEX = /[çğıİöşüÇĞÖŞÜ]/;
 const NON_ASCII_OR_SPACE_REGEX = /\s|[^\x00-\x7F]/;
@@ -93,6 +95,7 @@ export class EmailSimulator extends MiniGameScene {
         this.processedCount = 0;
         this.targetCount = 10;
         this.userEmail = '';
+        this.domBubbleTimer = null;
     }
 
     create() {
@@ -101,26 +104,26 @@ export class EmailSimulator extends MiniGameScene {
             this.input.keyboard.enabled = false;
         }
 
-        this.createBaseUI('Güvenli E-posta Simülatörü');
-        const { width, height } = this.cameras.main;
+        const isEn = settingsService.getLang() === 'en';
+        this.createBaseUI(isEn ? 'Secure Email Simulator' : 'Güvenli E-posta Simülatörü');
 
-        // Position avatar fish docked to the left edge of the game area
+        // Hide Phaser sprite fish in this DOM-heavy scene and render the crisp SVG avatar in bottom-left DOM layer
         if (this.guideFish) {
             this.tweens.killTweensOf(this.guideFish);
-            this.guideFish.setPosition(90, height - 130);
-            // Preserve the shared 96x96 guide-fish size instead of using the
-            // texture's native dimensions, which can make this fish oversized.
-            this.guideFish.setDisplaySize(96, 96);
-            this.guideFish.setDepth(150);
-            this.tweens.add({
-                targets: this.guideFish,
-                y: height - 155,
-                duration: 2000,
-                ease: 'Sine.easeInOut',
-                yoyo: true,
-                loop: -1
-            });
+            this.guideFish.setVisible(false);
+            this.guideFish.setActive(false);
         }
+
+        this.renderEmailGuideFishDOM();
+        this.onEmailFishUpdated = () => this.renderEmailGuideFishDOM();
+        window.addEventListener('fish-updated', this.onEmailFishUpdated);
+        this.events.once('shutdown', () => {
+            window.removeEventListener('fish-updated', this.onEmailFishUpdated);
+            if (this.domBubbleTimer) {
+                clearTimeout(this.domBubbleTimer);
+                this.domBubbleTimer = null;
+            }
+        });
 
         if (this.currentPhase === 1) {
             this.showCreationPhase();
@@ -129,15 +132,106 @@ export class EmailSimulator extends MiniGameScene {
         }
     }
 
+    renderEmailGuideFishDOM() {
+        const overlay = document.getElementById('ui-overlay');
+        if (!overlay) return;
+
+        const profile = getLocalProfile() || { metaData: { color: 'blue', type: 'standard' } };
+        const fishColor = normalizeFishColor(profile.metaData?.color);
+        const fishType = normalizeFishType(profile.metaData?.type);
+        const glowColor = FISH_COLOR_PALETTES[fishColor]?.glow || '#00f2ff';
+        const guideFishSvg = buildFishSVG({
+            type: fishType,
+            color: fishColor,
+            animated: true,
+            width: 96,
+            height: 96,
+            idPrefix: 'email_guide'
+        });
+
+        let wrapper = document.getElementById('email-guide-wrapper');
+        if (!wrapper) {
+            wrapper = document.createElement('div');
+            wrapper.id = 'email-guide-wrapper';
+            wrapper.style.cssText = 'position: absolute; bottom: 22px; left: 22px; z-index: 2500; pointer-events: none; display: flex; flex-direction: column; align-items: flex-start;';
+            wrapper.innerHTML = `
+                <div id="email-guide-bubble" class="container arrow-down" style="--arrow-left: 44px; display: none; margin-bottom: 22px; max-width: 300px; text-align: left;">
+                    <div class="tts-bubble-row">
+                        <span id="email-guide-text"></span>
+                        <button type="button" id="email-guide-tts" class="tts-ear-btn tts-light" data-tts="" title="Konuşmayı dinle" aria-label="Konuşmayı dinle">👂</button>
+                    </div>
+                </div>
+                <div id="email-guide-avatar" class="dom-fish-svg-host" role="img" aria-label="Seçilen Rehber Balık" style="width: 96px; height: 96px; filter: drop-shadow(0 0 12px ${glowColor});"></div>
+            `;
+            overlay.appendChild(wrapper);
+        }
+        const avatarHost = document.getElementById('email-guide-avatar');
+        if (avatarHost) {
+            avatarHost.innerHTML = guideFishSvg;
+            avatarHost.style.filter = `drop-shadow(0 0 12px ${glowColor})`;
+        }
+    }
+
+    getOrEnsureMainStage() {
+        const overlay = document.getElementById('ui-overlay');
+        if (!overlay) return null;
+        overlay.style.pointerEvents = 'all';
+        this.renderEmailGuideFishDOM();
+        let stage = document.getElementById('email-stage-host');
+        if (!stage) {
+            stage = document.createElement('div');
+            stage.id = 'email-stage-host';
+            stage.style.cssText = 'position: relative; width: 100%; height: 100%; z-index: 10;';
+            overlay.prepend(stage);
+        }
+        return stage;
+    }
+
+    showGuideMessage(text, options = {}) {
+        this.renderEmailGuideFishDOM();
+        const bubble = document.getElementById('email-guide-bubble');
+        const content = document.getElementById('email-guide-text');
+        const ttsBtn = document.getElementById('email-guide-tts');
+
+        if (!bubble || !content) {
+            super.showGuideMessage(text, options);
+            return;
+        }
+
+        if (this.domBubbleTimer) {
+            clearTimeout(this.domBubbleTimer);
+            this.domBubbleTimer = null;
+        }
+
+        this.sound?.play('sfx_bubble', { volume: 0.6 });
+        settingsService.announce(text);
+
+        bubble.className = options.isWarning ? 'container arrow-down warning-bubble' : 'container arrow-down';
+        content.innerText = text;
+        if (ttsBtn) ttsBtn.setAttribute('data-tts', text);
+        bubble.style.display = 'block';
+        bubble.style.opacity = '1';
+
+        const scheduleHide = (delayMs) => {
+            if (this.domBubbleTimer) clearTimeout(this.domBubbleTimer);
+            this.domBubbleTimer = setTimeout(() => {
+                if (bubble) bubble.style.display = 'none';
+                this.domBubbleTimer = null;
+            }, delayMs);
+        };
+
+        if (ttsBtn) {
+            ttsBtn.onclick = () => scheduleHide(15000);
+        }
+        scheduleHide(options.duration ?? 6500);
+    }
+
     showCreationPhase() {
         const isEn = settingsService.getLang() === 'en';
-        this.showGuideMessage(isEn
-            ? "Hi! First create a valid academy email address (English ASCII characters only)."
-            : "Selam! Önce kendine güvenli bir e-posta adresi oluşturmalısın. Geçerli bir adres yaz!");
+        const stage = this.getOrEnsureMainStage();
+        if (!stage) return;
 
-        const overlay = document.getElementById('ui-overlay');
-        overlay.style.pointerEvents = 'all';
-        overlay.innerHTML = `
+        stage.innerHTML = `
             <div style="position: absolute; top: 50%; left: calc(50% + 120px); transform: translate(-50%, -50%); width: 400px; padding: 35px; background: rgba(0, 15, 30, 0.95); border: 3px solid #00f2ff; border-radius: 20px; color: white; text-align: center; box-shadow: 0 0 35px rgba(0, 242, 255, 0.25);">
                 <h2 style="color: #f3ff00; margin-bottom: 10px;">${isEn ? 'CREATE EMAIL' : 'E-POSTA OLUŞTUR'}</h2>
                 <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 20px;">
@@ -149,6 +243,9 @@ export class EmailSimulator extends MiniGameScene {
                 <div id="email-error" style="color: #ff4444; margin-top: 10px; font-size: 12px;"></div>
             </div>
         `;
+        this.showGuideMessage(isEn
+            ? "Hi! First create a valid academy email address (English ASCII characters only)."
+            : "Selam! Önce kendine güvenli bir e-posta adresi oluşturmalısın. Geçerli bir adres yaz!");
 
         const emailInput = document.getElementById('email-input');
         const emailError = document.getElementById('email-error');
@@ -193,17 +290,14 @@ export class EmailSimulator extends MiniGameScene {
 
     showInboxPhase() {
         const isEn = settingsService.getLang() === 'en';
-        this.showGuideMessage(isEn
-            ? 'Welcome! Inspect your inbox emails. Mark phishing/risky ones as "NOT SAFE"!'
-            : `Hoş geldin! Gelen kutusundaki e-postaları incele. Şüpheli olanları "GÜVENLİ DEĞİL" olarak işaretle!`);
+        const stage = this.getOrEnsureMainStage();
+        if (!stage) return;
 
         if (this.emails.length === 0) {
             this.emails = this.generateEmails();
         }
 
-        const overlay = document.getElementById('ui-overlay');
-        overlay.style.pointerEvents = 'all';
-        overlay.innerHTML = `
+        stage.innerHTML = `
             <div id="email-app" style="position: absolute; top: 50%; left: calc(50% + 120px); transform: translate(-50%, -50%); width: min(560px, 92%); height: min(520px, 92%); background: rgba(0, 10, 20, 0.98); border: 2px solid #00f2ff; border-radius: 15px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 35px rgba(0, 242, 255, 0.25);">
                 <!-- Header -->
                 <div style="background: rgba(0, 242, 255, 0.1); padding: 10px 18px; border-bottom: 1px solid #00f2ff; display: flex; justify-content: space-between; align-items: center;">
@@ -211,7 +305,7 @@ export class EmailSimulator extends MiniGameScene {
                         <span style="font-size: 20px;">📬</span>
                         <span style="font-weight: bold; color: #00f2ff; font-size: 14px;">${isEn ? 'INBOX' : 'GELEN KUTUSU'} (${this.userEmail})</span>
                     </div>
-                    <div style="font-size: 12px; color: #f3ff00; font-weight: bold;">${isEn ? 'SCORE' : 'SKOR'}: ${this.score} | ${isEn ? 'REVIEWED' : 'İNCELENEN'}: ${this.processedCount}/${this.targetCount}</div>
+                    <div id="email-score-badge" style="font-size: 12px; color: #f3ff00; font-weight: bold;">${isEn ? 'SCORE' : 'SKOR'}: ${this.score} | ${isEn ? 'REVIEWED' : 'İNCELENEN'}: ${this.processedCount}/${this.targetCount}</div>
                 </div>
                 
                 <!-- Email List -->
@@ -222,6 +316,9 @@ export class EmailSimulator extends MiniGameScene {
         `;
 
         this.attachListListeners();
+        this.showGuideMessage(isEn
+            ? 'Welcome! Inspect your inbox emails. Mark phishing/risky ones as "NOT SAFE"!'
+            : `Hoş geldin! Gelen kutusundaki e-postaları incele. Şüpheli olanları "GÜVENLİ DEĞİL" olarak işaretle!`);
     }
 
     renderEmailList() {
@@ -318,8 +415,18 @@ export class EmailSimulator extends MiniGameScene {
             }
         } else {
             this.updateScore(-50);
-            this.cameras.main.shake(200, 0.01);
-            alert("Hatalı karar! Bu e-posta " + (email.isSafe ? "güvenliydi." : "zararlıydı/şüpheliydi."));
+            if (!settingsService.isLowGraphics()) {
+                this.cameras.main.shake(200, 0.01);
+            }
+            const isEn = settingsService.getLang() === 'en';
+            const scoreEl = document.getElementById('email-score-badge');
+            if (scoreEl) {
+                scoreEl.textContent = `${isEn ? 'SCORE' : 'SKOR'}: ${this.score} | ${isEn ? 'REVIEWED' : 'İNCELENEN'}: ${this.processedCount}/${this.targetCount}`;
+            }
+            const warningText = isEn
+                ? `Wrong decision! This email was actually ${email.isSafe ? 'safe.' : 'harmful / suspicious.'}`
+                : `Hatalı karar! Bu e-posta ${email.isSafe ? 'güvenliydi.' : 'zararlıydı/şüpheliydi.'}`;
+            this.showGuideMessage(warningText, { isWarning: true, duration: 7500 });
             const det = document.getElementById('email-detail-overlay');
             if (det) det.remove();
         }
