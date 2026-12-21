@@ -28,6 +28,11 @@ const startTeacherAcademy = () => {
         element.innerHTML = '';
         element.remove();
     });
+    const gameOverlay = document.getElementById('ui-overlay');
+    if (gameOverlay) {
+        gameOverlay.innerHTML = '';
+        gameOverlay.style.pointerEvents = 'none';
+    }
     enterTeacherTestMode();
     if (window.phaserGame?.scene) {
         window.phaserGame.scene.start('HubScene');
