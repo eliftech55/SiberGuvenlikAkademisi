@@ -1,17 +1,5 @@
 import Phaser from 'phaser';
 
-const BODY_COLORS = {
-    blue: 0x149dd4,
-    green: 0x22b573,
-    orange: 0xf28c28,
-    red: 0xe84a5f,
-    pink: 0xec72b7,
-    brown: 0x9b6a45,
-    grey: 0x8a9aaa
-};
-
-const getBodyColor = (color = 'blue') => BODY_COLORS[color] || BODY_COLORS.blue;
-
 export const getFishTextureKey = ({ color = 'blue', type = 'standard' } = {}) => {
     // Keep the polished, color-shaded PNG body for every type. Type-specific
     // silhouettes and details are drawn by CuteFishAnimator so tinting remains
@@ -26,7 +14,6 @@ export class CuteFishAnimator {
         this.fishData = fishData;
         this.displaySize = displaySize;
         this.scale = displaySize / 512;
-        this.mouthOpen = false;
         this.backDecor = scene.add.graphics();
         this.frontDecor = scene.add.graphics();
         this.backDecor.setDepth((sprite.depth || 0) - 1);
@@ -39,23 +26,12 @@ export class CuteFishAnimator {
             yoyo: true,
             repeat: -1
         });
-        this.mouthTimer = scene.time.addEvent({ delay: 1900, loop: true, callback: () => this.talk() });
         this.drawDecorations();
         this.update();
     }
 
-    talk() {
-        this.mouthOpen = true;
-        this.drawDecorations();
-        this.scene.time.delayedCall(180, () => {
-            this.mouthOpen = false;
-            this.drawDecorations();
-        });
-    }
-
     drawDecorations() {
         const s = this.scale;
-        const body = getBodyColor(this.fishData.color);
         const type = this.fishData.type || 'standard';
         const back = this.backDecor;
         const front = this.frontDecor;
@@ -89,22 +65,8 @@ export class CuteFishAnimator {
             front.fillRoundedRect(18 * s, -37 * s, 10 * s, 70 * s, 5 * s);
             front.fillStyle(0xffd34e, 1);
             front.fillCircle(44 * s, -32 * s, 4 * s);
-        } else {
-            front.fillStyle(0xffa8bd, 0.75);
-            front.fillCircle(39 * s, 11 * s, 5 * s);
         }
 
-        // Cover the original eye and mouth for a clear, friendly blink/talk animation.
-        const mouthX = 79 * s;
-        const mouthY = 7 * s;
-        if (this.mouthOpen) {
-            front.fillStyle(body, 1);
-            front.fillEllipse(mouthX, mouthY, 20 * s, 12 * s);
-            front.fillStyle(0x26384d, 1);
-            front.fillEllipse(mouthX + 1 * s, mouthY + 1 * s, 12 * s, 8 * s);
-            front.fillStyle(0xff7894, 1);
-            front.fillEllipse(mouthX + 1 * s, mouthY + 4 * s, 7 * s, 3 * s);
-        }
     }
 
     update() {
@@ -116,7 +78,6 @@ export class CuteFishAnimator {
     }
 
     destroy() {
-        this.mouthTimer?.remove();
         this.tailTween?.remove();
         this.backDecor?.destroy();
         this.frontDecor?.destroy();
