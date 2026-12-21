@@ -1,5 +1,6 @@
 import { MiniGameScene } from './MiniGameScene';
 import { speechService, earButtonHTML } from '../../services/speechService';
+import { applyFishAppearance, getFishTextureKey } from '../../services/fishAppearance';
 
 export class URLSurf extends MiniGameScene {
     constructor() {
@@ -183,8 +184,11 @@ export class URLSurf extends MiniGameScene {
         container.isSafeUrl = data.safe; // Use direct property for reliability
 
         const colors = ['blue', 'green', 'orange', 'red', 'pink'];
-        const fish = this.add.sprite(0, 0, `hd_fish_${Phaser.Math.RND.pick(colors)}`);
-        fish.setFlipX(true).setDisplaySize(84, 84);
+        const types = ['standard', 'puffer', 'angler', 'clown'];
+        const color = Phaser.Math.RND.pick(colors);
+        const type = Phaser.Utils.Array.GetRandom(types);
+        const fish = this.add.sprite(0, 0, getFishTextureKey({ color, type }), 2).setFlipX(true);
+        applyFishAppearance(this, fish, { color, type }, 84);
 
         const bubbleWidth = 240;
         const bubbleHeight = 45;

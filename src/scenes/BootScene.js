@@ -40,11 +40,19 @@ export class BootScene extends Phaser.Scene {
         // Fish Pack Assets (Atlas)
         this.load.atlasXML('fish_atlas', 'assets/fishpack/fish_spritesheet.png', 'assets/fishpack/fish_spritesheet.xml');
 
-        // High-resolution 3D-shaded fish character textures (512x512)
+        // High-resolution 3D-shaded fish character textures & animated spritesheets (tail wag + eye blink)
         const fishColors = ['blue', 'green', 'orange', 'red', 'pink', 'brown', 'grey'];
+        const fishTypes = ['standard', 'puffer', 'angler', 'clown', 'skeleton'];
         fishColors.forEach(color => {
             this.load.image(`hd_fish_${color}`, `assets/fishpack/fish_${color}.png`);
             this.load.image(`hd_fish_${color}_skeleton`, `assets/fishpack/fish_${color}_skeleton.png`);
+            fishTypes.forEach(type => {
+                this.load.spritesheet(
+                    `fish_sheet_${type}_${color}`,
+                    `assets/fishpack/fish_sheet_${type}_${color}.png`,
+                    { frameWidth: 256, frameHeight: 256 }
+                );
+            });
         });
 
         this.load.image('bg_main', 'assets/fishpack/bg_main.png');

@@ -995,9 +995,13 @@ body {
     pointer-events: none;
 }
 
-.char-preview-fish-img {
-    width: 128px;
-    height: 128px;
+.char-preview-fish-img,
+.char-preview-fish-host {
+    width: 132px;
+    height: 132px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     object-fit: contain;
     position: relative;
     z-index: 2;
@@ -1005,6 +1009,83 @@ body {
     animation: fish3dFloat 3.4s ease-in-out infinite;
     user-select: none;
     pointer-events: none;
+}
+
+.char-preview-fish-host svg,
+.dom-fish-svg-host svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Inline SVG animated fish: tail wagging & blinking eyes */
+.fish-svg-animated .fish-tail {
+    animation: fishTailWag 0.85s ease-in-out infinite;
+}
+
+.fish-svg-animated .fish-sidefin {
+    animation: fishFinWave 1.4s ease-in-out infinite;
+}
+
+.fish-svg-animated .fish-lantern-glow {
+    animation: fishLanternPulse 1.8s ease-in-out infinite;
+}
+
+.fish-svg-animated .fish-eyelid-cover {
+    transform: scaleY(0);
+    animation: fishEyeBlinkCover 3.4s ease-in-out infinite;
+}
+
+.fish-svg-animated .fish-eyelid-lash {
+    opacity: 0;
+    animation: fishEyeBlinkLash 3.4s ease-in-out infinite;
+}
+
+@keyframes fishTailWag {
+    0%, 100% {
+        transform: rotate(-18deg) scaleX(0.87);
+    }
+    50% {
+        transform: rotate(18deg) scaleX(0.87);
+    }
+}
+
+@keyframes fishFinWave {
+    0%, 100% {
+        transform: rotate(-8deg);
+    }
+    50% {
+        transform: rotate(10deg);
+    }
+}
+
+@keyframes fishLanternPulse {
+    0%, 100% {
+        opacity: 0.9;
+        transform: scale(0.95);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.08);
+    }
+}
+
+@keyframes fishEyeBlinkCover {
+    0%, 84%, 100% {
+        transform: scaleY(0);
+    }
+    89%, 93% {
+        transform: scaleY(1);
+    }
+}
+
+@keyframes fishEyeBlinkLash {
+    0%, 86%, 98%, 100% {
+        opacity: 0;
+    }
+    89%, 93% {
+        opacity: 1;
+    }
 }
 
 .char-preview-label {

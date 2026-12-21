@@ -67,7 +67,11 @@ export class HubScene extends Phaser.Scene {
         uiService.updateHeader();
         
         // Listen for global fish updates
-        window.addEventListener('fish-updated', () => this.updatePlayerSprite());
+        this.onFishUpdated = () => this.updatePlayerSprite();
+        window.addEventListener('fish-updated', this.onFishUpdated);
+        this.events.once('shutdown', () => {
+            window.removeEventListener('fish-updated', this.onFishUpdated);
+        });
 
         // 7. Controls (Arrow keys + WASD)
         this.cursors = this.input.keyboard.createCursorKeys();
@@ -85,12 +89,13 @@ export class HubScene extends Phaser.Scene {
 
     updatePlayerSprite() {
         const profile = getLocalProfile();
-        if (this.player && profile?.metaData) {
-            this.player.setTexture(this.getFishFrame(profile.metaData));
-            this.player.setDisplaySize(96, 96);
+        if (this.player && this.player.active && profile?.metaData) {
             if (this.fishAnimator) {
-                this.fishAnimator.fishData = profile.metaData;
+                this.fishAnimator.fishData = { ...profile.metaData };
                 this.fishAnimator.drawDecorations();
+            } else {
+                this.player.setTexture(this.getFishFrame(profile.metaData), 2);
+                this.player.setDisplaySize(96, 96);
             }
         }
     }

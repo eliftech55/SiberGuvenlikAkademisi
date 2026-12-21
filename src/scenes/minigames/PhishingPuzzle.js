@@ -1,4 +1,5 @@
 import { MiniGameScene } from './MiniGameScene';
+import { applyFishAppearance, getFishTextureKey } from '../../services/fishAppearance';
 
 export class PhishingPuzzle extends MiniGameScene {
     constructor() {
@@ -28,7 +29,7 @@ export class PhishingPuzzle extends MiniGameScene {
         this.physics.add.existing(this.guideFish);
         this.guideFish.setPosition(100, height / 2);
         this.guideFish.body.setCollideWorldBounds(true);
-        this.guideFish.body.setSize(60, 40); // Tighter hit box
+        this.guideFish.body.setSize(150, 105); // Tighter hit box on 256x256 spritesheet frame
         
         // Controls
         this.cursors = this.input.keyboard.createCursorKeys();
@@ -71,14 +72,16 @@ export class PhishingPuzzle extends MiniGameScene {
     spawnFish() {
         const { width, height } = this.cameras.main;
         const colors = ['blue', 'green', 'orange', 'red', 'pink', 'brown', 'grey'];
-        const color = Phaser.Math.RND.pick(colors);
+        const types = ['standard', 'puffer', 'angler', 'clown'];
+        const color = Phaser.Utils.Array.GetRandom(colors);
+        const type = Phaser.Utils.Array.GetRandom(types);
         const startY = Phaser.Math.Between(150, height - 150);
 
         // Use a Container for Fish + Speech Bubble
         const container = this.add.container(width + 100, startY);
 
-        const fishSprite = this.add.sprite(0, 0, `hd_fish_${color}`);
-        fishSprite.setDisplaySize(80, 80).setFlipX(true);
+        const fishSprite = this.add.sprite(0, 0, getFishTextureKey({ color, type }), 2).setFlipX(true);
+        applyFishAppearance(this, fishSprite, { color, type }, 80);
         
         const urlData = Phaser.Math.RND.pick(this.urls);
         

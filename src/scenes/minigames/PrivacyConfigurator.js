@@ -1,6 +1,7 @@
 import { MiniGameScene } from './MiniGameScene';
 import { getLocalProfile } from '../../services/authService';
 import { speechService, earButtonHTML } from '../../services/speechService';
+import { buildFishSVG, FISH_COLOR_PALETTES, normalizeFishColor, normalizeFishType } from '../../services/fishSvgBuilder';
 
 export class PrivacyConfigurator extends MiniGameScene {
     constructor() {
@@ -80,15 +81,12 @@ export class PrivacyConfigurator extends MiniGameScene {
         overlay.innerHTML = '';
         
         const profile = getLocalProfile() || { codename: 'SiberBalik', metaData: { color: 'blue', type: 'standard' } };
-        const fishColor = profile.metaData?.color || 'blue';
-        const fishType = profile.metaData?.type || 'standard';
-        
-        let fishImg = `assets/fishpack/fish_${fishColor}.png`;
-        if (fishType === 'skeleton') {
-            fishImg = `assets/fishpack/fish_${fishColor}_skeleton.png`;
-        }
+        const fishColor = normalizeFishColor(profile.metaData?.color);
+        const fishType = normalizeFishType(profile.metaData?.type);
+        const glowColor = FISH_COLOR_PALETTES[fishColor].glow;
 
-        const colorMap = { 'blue': '#00f2ff', 'green': '#00ff00', 'orange': '#ffaa00', 'pink': '#ff00ff', 'red': '#ff0000' };
+        const guideFishSvg = buildFishSVG({ type: fishType, color: fishColor, animated: true, width: 84, height: 84, idPrefix: 'priv_guide' });
+        const avatarFishSvg = buildFishSVG({ type: fishType, color: fishColor, animated: true, width: 64, height: 64, idPrefix: 'priv_avatar' });
 
         overlay.innerHTML = `
             <!-- DOM-based Guide Fish (Always on Top) -->
@@ -99,14 +97,14 @@ export class PrivacyConfigurator extends MiniGameScene {
                         <button type="button" id="dom-guide-tts" class="tts-ear-btn tts-light" data-tts-target="#dom-guide-text" title="Konuşmayı dinle" aria-label="Konuşmayı dinle">👂</button>
                     </div>
                 </div>
-                <img src="${fishImg}" style="width: 80px; height: auto; filter: drop-shadow(0 0 10px ${colorMap[fishColor]});">
+                <div class="dom-fish-svg-host" style="width: 84px; height: 84px; filter: drop-shadow(0 0 10px ${glowColor});">${guideFishSvg}</div>
             </div>
 
             <div id="main-panel" style="position: absolute; top: 10%; left: 50%; transform: translateX(-50%); width: 800px; height: 75vh; background: rgba(10, 20, 40, 0.95); border: 3px solid #00f2ff; border-radius: 20px; color: white; display: flex; flex-direction: column; overflow: hidden; pointer-events: all; box-shadow: 0 0 50px rgba(0,242,255,0.3);">
                 <!-- Header: Profile Info -->
                 <div style="padding: 20px; background: rgba(0, 242, 242, 0.1); border-bottom: 1px solid #00f2ff; display: flex; align-items: center; gap: 20px;">
-                    <div style="width: 80px; height: 80px; background: #000; border-radius: 50%; border: 3px solid ${colorMap[fishColor]}; overflow: hidden; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05);">
-                        <img src="${fishImg}" style="width: 60px; height: auto; filter: drop-shadow(0 0 5px ${colorMap[fishColor]});">
+                    <div style="width: 80px; height: 80px; background: #000; border-radius: 50%; border: 3px solid ${glowColor}; overflow: hidden; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05);">
+                        <div class="dom-fish-svg-host" style="width: 64px; height: 64px; filter: drop-shadow(0 0 5px ${glowColor});">${avatarFishSvg}</div>
                     </div>
                     <div style="flex: 1;">
                         <h2 style="margin: 0; color: #f3ff00;">@${profile.codename}</h2>
@@ -174,17 +172,16 @@ export class PrivacyConfigurator extends MiniGameScene {
 
     getPostsHTML() {
         const profile = getLocalProfile() || { metaData: { color: 'blue', type: 'standard' } };
-        const fishColor = profile.metaData?.color || 'blue';
-        const fishType = profile.metaData?.type || 'standard';
-        let fishImg = `assets/fishpack/fish_${fishColor}.png`;
-        if (fishType === 'skeleton') fishImg = `assets/fishpack/fish_${fishColor}_skeleton.png`;
+        const fishColor = normalizeFishColor(profile.metaData?.color);
+        const fishType = normalizeFishType(profile.metaData?.type);
+        const postFishSvg = buildFishSVG({ type: fishType, color: fishColor, animated: false, width: 28, height: 28 });
 
         return `
             <div style="grid-template-columns: repeat(2, 1fr); display: grid; gap: 15px;">
-                ${this.posts.map(p => `
+                ${this.posts.map((p, idx) => `
                     <div class="post-item" data-pid="${p.id}" style="padding: 15px; background: rgba(255,255,255,0.05); border: 1px solid rgba(0,242,255,0.3); border-radius: 10px; cursor: pointer; transition: all 0.2s;">
                         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-                            <img src="${fishImg}" style="width: 25px; height: auto;">
+                            <span class="dom-fish-svg-host" style="width: 28px; height: 28px; display: inline-block; flex-shrink: 0;">${postFishSvg}</span>
                             <span style="font-weight: bold; color: #f3ff00; font-size: 13px; flex: 1;">@${profile.codename}</span>
                             ${this.completedPosts.has(p.id) ? '<span style="color: #00ff00; font-size: 12px;">[İNCELENDİ]</span>' : ''}
                             ${earButtonHTML(p.text, { title: 'Paylaşımı sesli dinle' })}

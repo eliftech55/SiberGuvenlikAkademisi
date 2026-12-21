@@ -84,7 +84,7 @@ export class CharacterCreationScene extends Phaser.Scene {
                     <label for="student-password" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">ŞİFRE:</label>
                     <input type="password" id="student-password" class="cyber-input" style="width: 100%; padding: 10px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px;" placeholder="Parolanız varsa girin">
                 </div>
-                <div style="margin: 15px 0;">
+                <div style="margin: 12px 0;">
                     <label for="char-type" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">SEVİMLİ BALIK TÜRÜ:</label>
                     <select id="char-type" class="cyber-input" style="width: 100%; padding: 10px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px; cursor: pointer;">
                         <option value="standard">Siber Balık</option>
@@ -92,6 +92,14 @@ export class CharacterCreationScene extends Phaser.Scene {
                         <option value="angler">Fener Balığı</option>
                         <option value="clown">Palyaço Balığı</option>
                     </select>
+                </div>
+                <div style="margin: 12px 0;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #00f2ff;">BALIK RENGİ:</label>
+                    <div id="login-color-picker" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        ${['blue', 'green', 'orange', 'red', 'pink', 'brown', 'grey'].map(c =>
+                            `<button type="button" class="color-btn" data-color="${c}" aria-label="Renk: ${c}" style="width: 30px; height: 30px; border-radius: 50%; background: ${c}; cursor: pointer; border: 3px solid transparent; transition: all 0.2s;"></button>`
+                        ).join('')}
+                    </div>
                 </div>
                 <button id="btn-save" class="cyber-button" style="width: 100%; padding: 14px; background: #f3ff00; color: #001a33; border: none; font-weight: bold; font-size: 18px; border-radius: 10px; cursor: pointer; margin-top: 10px;">GİRİŞ YAP / BAŞLAT</button>
                 <button id="btn-teacher-access" type="button" class="header-button" style="width: 100%; margin-top: 10px;">👩‍🏫 ÖĞRETMEN PANELİ</button>
@@ -115,6 +123,15 @@ export class CharacterCreationScene extends Phaser.Scene {
                 this.updatePreview();
             };
         }
+
+        this.updateColorSelection();
+        document.querySelectorAll('#login-color-picker .color-btn').forEach(btn => {
+            btn.onclick = () => {
+                this.selectedColor = btn.dataset.color;
+                this.updateColorSelection();
+                this.updatePreview();
+            };
+        });
 
         document.getElementById('btn-teacher-access').onclick = () => openTeacherPanel();
 
@@ -176,13 +193,14 @@ export class CharacterCreationScene extends Phaser.Scene {
     }
 
     updatePreview() {
-        const textureKey = getFishTextureKey({ color: this.selectedColor, type: this.selectedType });
         if (this.fishPreview) {
-            this.fishPreview.setTexture(textureKey);
-            this.fishPreview.setDisplaySize(210, 210);
             if (this.fishAnimator) {
                 this.fishAnimator.fishData = { color: this.selectedColor, type: this.selectedType };
                 this.fishAnimator.drawDecorations();
+            } else {
+                const textureKey = getFishTextureKey({ color: this.selectedColor, type: this.selectedType });
+                this.fishPreview.setTexture(textureKey, 2);
+                this.fishPreview.setDisplaySize(210, 210);
             }
         }
     }

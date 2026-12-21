@@ -2,6 +2,7 @@ import { getLocalProfile, logout, exitTeacherTestMode, getLeaderboard, updateMet
 import { audioService } from './audioService.js';
 import { speechService, earButtonHTML } from './speechService.js';
 import { ACADEMY_GAMES, computeActivitySuccess } from '../config/academyCatalog.js';
+import { buildFishSVG, FISH_COLOR_PALETTES, FISH_TYPES, normalizeFishColor, normalizeFishType } from './fishSvgBuilder.js';
 import { openTeacherPanel } from './teacherPanelService.js';
 import { getLocalTeacher, teacherLogout } from './teacherService.js';
 
@@ -187,48 +188,31 @@ class UIService {
     }
 
     updateProfileCharacterPreview(fishData) {
-        const previewImg = document.getElementById('profile-fish-preview');
+        const previewEl = document.getElementById('profile-fish-preview');
         const previewLabel = document.getElementById('profile-fish-label');
-        const color = fishData?.color || 'blue';
-        const type = fishData?.type || 'standard';
+        const color = normalizeFishColor(fishData?.color);
+        const type = normalizeFishType(fishData?.type);
+        const palette = FISH_COLOR_PALETTES[color];
 
-        const colorLabels = {
-            blue: 'Mavi',
-            green: 'Yeşil',
-            orange: 'Turuncu',
-            pink: 'Pembe',
-            red: 'Kırmızı',
-            brown: 'Kahverengi',
-            grey: 'Gri'
-        };
-        const glowColors = {
-            blue: '#00f2ff',
-            green: '#00ff88',
-            orange: '#ffaa00',
-            pink: '#ff44cc',
-            red: '#ff4444',
-            brown: '#eab308',
-            grey: '#cbd5e1'
+        const typeLabels = {
+            ...Object.fromEntries(FISH_TYPES.map((t) => [t.id, t.label])),
+            skeleton: 'İskelet'
         };
 
-        const src = type === 'skeleton'
-            ? `assets/fishpack/fish_${color}_skeleton.png`
-            : `assets/fishpack/fish_${color}.png`;
-
-        if (previewImg) {
-            previewImg.src = src;
-            previewImg.style.filter = `drop-shadow(0 12px 18px ${glowColors[color] || '#00f2ff'}66)`;
+        if (previewEl) {
+            previewEl.innerHTML = buildFishSVG({
+                type,
+                color,
+                animated: true,
+                width: 132,
+                height: 132,
+                idPrefix: 'profile_preview'
+            });
+            previewEl.style.filter = `drop-shadow(0 12px 18px ${palette.glow}66)`;
         }
         if (previewLabel) {
-            const typeLabels = {
-                standard: 'Siber Balık',
-                puffer: 'Balon Balığı',
-                angler: 'Fener Balığı',
-                clown: 'Palyaço Balığı',
-                skeleton: 'İskelet'
-            };
             const typeText = typeLabels[type] || 'Siber Balık';
-            previewLabel.innerText = `${colorLabels[color] || color} · ${typeText}`;
+            previewLabel.innerText = `${palette.label} · ${typeText}`;
         }
     }
 

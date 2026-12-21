@@ -3,7 +3,7 @@ import { getLocalProfile, awardBadge, completeGame } from '../../services/authSe
 import { uiService } from '../../services/uiService';
 import { audioService } from '../../services/audioService';
 import { earButtonHTML } from '../../services/speechService';
-import { getFishTextureKey } from '../../services/fishAppearance';
+import { applyFishAppearance, getFishTextureKey } from '../../services/fishAppearance';
 
 export class MiniGameScene extends Phaser.Scene {
     constructor(key) {
@@ -50,17 +50,30 @@ export class MiniGameScene extends Phaser.Scene {
             fontSize: '22px', fill: '#f3ff00', fontStyle: 'bold', stroke: '#000', strokeThickness: 3
         }).setOrigin(1, 0.5).setDepth(101);
 
-        // 4. Fish Guide (As requested)
+        // 4. Fish Guide (Animated sprite with tail wag + eye blink)
         const textureKey = getFishTextureKey(fishData);
 
-        this.guideFish = this.add.sprite(100, height - 100, textureKey);
+        this.guideFish = this.add.sprite(100, height - 100, textureKey, 2);
         this.guideFish.setDisplaySize(96, 96).setDepth(100);
+        applyFishAppearance(this, this.guideFish, fishData, 96);
         this.tweens.add({
             targets: this.guideFish,
             y: height - 120,
             duration: 2000,
             yoyo: true,
             loop: -1
+        });
+
+        this.onFishUpdated = () => {
+            const latestProfile = getLocalProfile();
+            if (this.guideFish && this.guideFish.active && latestProfile?.metaData) {
+                const w = this.guideFish.displayWidth || 96;
+                applyFishAppearance(this, this.guideFish, latestProfile.metaData, w);
+            }
+        };
+        window.addEventListener('fish-updated', this.onFishUpdated);
+        this.events.once('shutdown', () => {
+            window.removeEventListener('fish-updated', this.onFishUpdated);
         });
 
         // 4. Fish Guide (As requested)

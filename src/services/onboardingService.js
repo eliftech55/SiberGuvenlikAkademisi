@@ -1,5 +1,6 @@
 import { getLocalProfile, markOnboardingCompleted, shouldShowOnboarding } from './authService.js';
 import { speechService } from './speechService.js';
+import { buildFishSVG, normalizeFishColor, normalizeFishType } from './fishSvgBuilder.js';
 
 class OnboardingService {
     constructor() {
@@ -86,13 +87,16 @@ class OnboardingService {
         }
 
         const profile = getLocalProfile();
-        const fishColor = profile?.metaData?.color || 'blue';
-        const fishType = profile?.metaData?.type || 'standard';
-        
-        let mascotSrc = `assets/fishpack/fish_${fishColor}.png`;
-        if (fishType === 'skeleton') {
-            mascotSrc = `assets/fishpack/fish_${fishColor}_skeleton.png`;
-        }
+        const fishColor = normalizeFishColor(profile?.metaData?.color);
+        const fishType = normalizeFishType(profile?.metaData?.type);
+        const mascotSvg = buildFishSVG({
+            type: fishType,
+            color: fishColor,
+            animated: true,
+            width: 135,
+            height: 135,
+            idPrefix: 'onboarding_mascot'
+        });
 
         const overlay = document.createElement('div');
         overlay.id = 'onboarding-overlay';
@@ -103,7 +107,7 @@ class OnboardingService {
                 <!-- Animated CyberFish Mascot -->
                 <div class="onboarding-mascot-container">
                     <div class="mascot-hologram-ring"></div>
-                    <img id="onboarding-mascot-img" class="onboarding-mascot-img" src="${mascotSrc}" alt="SiberBalık" />
+                    <div id="onboarding-mascot-img" class="onboarding-mascot-img dom-fish-svg-host" role="img" aria-label="SiberBalık">${mascotSvg}</div>
                     <div class="mascot-badge-pill">SİBERBALIK</div>
                 </div>
 
