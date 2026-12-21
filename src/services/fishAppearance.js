@@ -26,7 +26,6 @@ export class CuteFishAnimator {
         this.fishData = fishData;
         this.displaySize = displaySize;
         this.scale = displaySize / 512;
-        this.blinking = false;
         this.mouthOpen = false;
         this.backDecor = scene.add.graphics();
         this.frontDecor = scene.add.graphics();
@@ -40,20 +39,9 @@ export class CuteFishAnimator {
             yoyo: true,
             repeat: -1
         });
-        this.blinkTimer = scene.time.addEvent({ delay: 2600, loop: true, callback: () => this.blink() });
         this.mouthTimer = scene.time.addEvent({ delay: 1900, loop: true, callback: () => this.talk() });
         this.drawDecorations();
         this.update();
-    }
-
-    blink() {
-        if (this.blinking) return;
-        this.blinking = true;
-        this.drawDecorations();
-        this.scene.time.delayedCall(150, () => {
-            this.blinking = false;
-            this.drawDecorations();
-        });
     }
 
     talk() {
@@ -107,19 +95,8 @@ export class CuteFishAnimator {
         }
 
         // Cover the original eye and mouth for a clear, friendly blink/talk animation.
-        const eyeX = 60 * s;
-        const eyeY = -12 * s;
         const mouthX = 79 * s;
         const mouthY = 7 * s;
-        if (this.blinking) {
-            front.fillStyle(body, 1);
-            front.fillCircle(eyeX, eyeY, 11 * s);
-            front.lineStyle(Math.max(1, 3 * s), 0x18324b, 1);
-            front.beginPath();
-            front.moveTo(eyeX - 8 * s, eyeY);
-            front.lineTo(eyeX + 8 * s, eyeY);
-            front.strokePath();
-        }
         if (this.mouthOpen) {
             front.fillStyle(body, 1);
             front.fillEllipse(mouthX, mouthY, 20 * s, 12 * s);
@@ -139,7 +116,6 @@ export class CuteFishAnimator {
     }
 
     destroy() {
-        this.blinkTimer?.remove();
         this.mouthTimer?.remove();
         this.tailTween?.remove();
         this.backDecor?.destroy();
