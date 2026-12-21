@@ -220,7 +220,14 @@ class UIService {
             previewImg.style.filter = `drop-shadow(0 12px 18px ${glowColors[color] || '#00f2ff'}66)`;
         }
         if (previewLabel) {
-            const typeText = type === 'skeleton' ? 'İskelet' : 'Standart';
+            const typeLabels = {
+                standard: 'Siber Balık',
+                puffer: 'Balon Balığı',
+                angler: 'Fener Balığı',
+                clown: 'Palyaço Balığı',
+                skeleton: 'İskelet'
+            };
+            const typeText = typeLabels[type] || 'Siber Balık';
             previewLabel.innerText = `${colorLabels[color] || color} · ${typeText}`;
         }
     }

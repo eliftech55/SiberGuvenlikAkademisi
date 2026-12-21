@@ -3,6 +3,7 @@ import { getLocalProfile, awardBadge, completeGame } from '../../services/authSe
 import { uiService } from '../../services/uiService';
 import { audioService } from '../../services/audioService';
 import { earButtonHTML } from '../../services/speechService';
+import { getFishTextureKey } from '../../services/fishAppearance';
 
 export class MiniGameScene extends Phaser.Scene {
     constructor(key) {
@@ -50,11 +51,7 @@ export class MiniGameScene extends Phaser.Scene {
         }).setOrigin(1, 0.5).setDepth(101);
 
         // 4. Fish Guide (As requested)
-        const fishColor = fishData.color || 'blue';
-        let textureKey = `hd_fish_${fishColor}`;
-        if (fishData.type === 'skeleton') {
-            textureKey = `hd_fish_${fishColor}_skeleton`;
-        }
+        const textureKey = getFishTextureKey(fishData);
 
         this.guideFish = this.add.sprite(100, height - 100, textureKey);
         this.guideFish.setDisplaySize(96, 96).setDepth(100);

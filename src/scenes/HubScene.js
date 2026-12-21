@@ -4,6 +4,7 @@ import { uiService } from '../services/uiService';
 import { audioService } from '../services/audioService';
 import { onboardingService } from '../services/onboardingService';
 import { speechService, earButtonHTML } from '../services/speechService';
+import { CuteFishAnimator, getFishTextureKey } from '../services/fishAppearance';
 
 export class HubScene extends Phaser.Scene {
     constructor() {
@@ -33,6 +34,7 @@ export class HubScene extends Phaser.Scene {
         this.player.setDisplaySize(96, 96);
         this.player.setDrag(1000);
         this.player.setDepth(10);
+        this.fishAnimator = new CuteFishAnimator(this, this.player, fishData, 96);
 
         // Click on avatar to manually trigger onboarding guide
         this.player.setInteractive({ useHandCursor: true });
@@ -78,11 +80,7 @@ export class HubScene extends Phaser.Scene {
     }
 
     getFishFrame(fishData) {
-        const color = fishData?.color || 'blue';
-        if (fishData?.type === 'skeleton') {
-            return `hd_fish_${color}_skeleton`;
-        }
-        return `hd_fish_${color}`;
+        return getFishTextureKey(fishData);
     }
 
     updatePlayerSprite() {
@@ -90,6 +88,10 @@ export class HubScene extends Phaser.Scene {
         if (this.player && profile?.metaData) {
             this.player.setTexture(this.getFishFrame(profile.metaData));
             this.player.setDisplaySize(96, 96);
+            if (this.fishAnimator) {
+                this.fishAnimator.fishData = profile.metaData;
+                this.fishAnimator.drawDecorations();
+            }
         }
     }
 
@@ -237,6 +239,7 @@ export class HubScene extends Phaser.Scene {
     update(time, delta) {
         const body = this.player ? this.player.body : null;
         if (!body) return;
+        this.fishAnimator?.update();
         body.setVelocity(0);
 
         // Pause controls during active onboarding guide

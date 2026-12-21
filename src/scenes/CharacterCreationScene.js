@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { createProfile, checkCodenameUnique, loginWithCodenameAndPassword, getLocalProfile } from '../services/authService';
 import { audioService } from '../services/audioService';
 import { openTeacherPanel } from '../services/teacherPanelService';
+import { CuteFishAnimator, getFishTextureKey } from '../services/fishAppearance';
 
 export class CharacterCreationScene extends Phaser.Scene {
     constructor() {
@@ -38,6 +39,7 @@ export class CharacterCreationScene extends Phaser.Scene {
         
         this.fishPreview = this.add.sprite(previewX, previewY, 'hd_fish_blue');
         this.fishPreview.setDisplaySize(210, 210);
+        this.fishAnimator = new CuteFishAnimator(this, this.fishPreview, { color: this.selectedColor, type: this.selectedType }, 210);
         
         this.tweens.add({ targets: this.fishPreview, y: previewY - 30, duration: 2500, ease: 'Sine.easeInOut', yoyo: true, loop: -1 });
 
@@ -82,6 +84,15 @@ export class CharacterCreationScene extends Phaser.Scene {
                     <label for="student-password" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">ŞİFRE:</label>
                     <input type="password" id="student-password" class="cyber-input" style="width: 100%; padding: 10px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px;" placeholder="Parolanız varsa girin">
                 </div>
+                <div style="margin: 15px 0;">
+                    <label for="char-type" style="display: block; margin-bottom: 5px; font-weight: bold; color: #00f2ff;">SEVİMLİ BALIK TÜRÜ:</label>
+                    <select id="char-type" class="cyber-input" style="width: 100%; padding: 10px; background: #001a33; border: 2px solid #00f2ff; color: white; border-radius: 8px; cursor: pointer;">
+                        <option value="standard">Siber Balık</option>
+                        <option value="puffer">Balon Balığı</option>
+                        <option value="angler">Fener Balığı</option>
+                        <option value="clown">Palyaço Balığı</option>
+                    </select>
+                </div>
                 <button id="btn-save" class="cyber-button" style="width: 100%; padding: 14px; background: #f3ff00; color: #001a33; border: none; font-weight: bold; font-size: 18px; border-radius: 10px; cursor: pointer; margin-top: 10px;">GİRİŞ YAP / BAŞLAT</button>
                 <button id="btn-teacher-access" type="button" class="header-button" style="width: 100%; margin-top: 10px;">👩‍🏫 ÖĞRETMEN PANELİ</button>
                 <div id="status-msg" style="margin-top: 10px; text-align: center; font-size: 13px; color: #f3ff00;"></div>
@@ -94,6 +105,15 @@ export class CharacterCreationScene extends Phaser.Scene {
             charNameInput.addEventListener('keydown', stopProp);
             charNameInput.addEventListener('keyup', stopProp);
             charNameInput.addEventListener('keypress', stopProp);
+        }
+
+        const fishTypeInput = document.getElementById('char-type');
+        if (fishTypeInput) {
+            fishTypeInput.value = this.selectedType;
+            fishTypeInput.onchange = (event) => {
+                this.selectedType = event.target.value;
+                this.updatePreview();
+            };
         }
 
         document.getElementById('btn-teacher-access').onclick = () => openTeacherPanel();
@@ -120,7 +140,7 @@ export class CharacterCreationScene extends Phaser.Scene {
                 const isUnique = await checkCodenameUnique(name);
                 let profile;
                 if (isUnique) {
-                    const profileData = { color: 'blue', type: 'standard' };
+                    const profileData = { color: this.selectedColor, type: this.selectedType };
                     profile = await createProfile(name, 'fish', profileData, password);
                 } else {
                     profile = await loginWithCodenameAndPassword(name, password);
@@ -156,17 +176,19 @@ export class CharacterCreationScene extends Phaser.Scene {
     }
 
     updatePreview() {
-        let textureKey = `hd_fish_${this.selectedColor}`;
-        if (this.selectedType === 'skeleton') {
-            textureKey = `hd_fish_${this.selectedColor}_skeleton`;
-        }
+        const textureKey = getFishTextureKey({ color: this.selectedColor, type: this.selectedType });
         if (this.fishPreview) {
             this.fishPreview.setTexture(textureKey);
             this.fishPreview.setDisplaySize(210, 210);
+            if (this.fishAnimator) {
+                this.fishAnimator.fishData = { color: this.selectedColor, type: this.selectedType };
+                this.fishAnimator.drawDecorations();
+            }
         }
     }
 
     update() {
+        this.fishAnimator?.update();
         this.bgCliffs.tilePositionX += 0.3;
         this.seaweedGroup.getChildren().forEach(sw => { sw.x -= 0.15; if (sw.x < -150) sw.x = 1174; });
     }
