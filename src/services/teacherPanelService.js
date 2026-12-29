@@ -14,6 +14,25 @@ import { ACADEMY_GAMES } from '../config/academyCatalog.js';
 import { enterTeacherTestMode, exitTeacherTestMode } from './authService.js';
 
 const panelId = 'teacher-panel-overlay';
+let suspendedKeyboardPlugins = [];
+
+const suspendGameKeyboard = () => {
+    suspendedKeyboardPlugins = [];
+    const scenes = window.phaserGame?.scene?.getScenes?.(true) || [];
+    scenes.forEach((scene) => {
+        const keyboard = scene.input?.keyboard;
+        if (!keyboard) return;
+        suspendedKeyboardPlugins.push({ keyboard, enabled: keyboard.enabled });
+        keyboard.enabled = false;
+    });
+};
+
+const restoreGameKeyboard = () => {
+    suspendedKeyboardPlugins.forEach(({ keyboard, enabled }) => {
+        keyboard.enabled = enabled;
+    });
+    suspendedKeyboardPlugins = [];
+};
 
 const showMessage = (message, type = 'info') => {
     const el = document.getElementById('teacher-panel-message');
@@ -22,13 +41,17 @@ const showMessage = (message, type = 'info') => {
     el.className = `teacher-panel-message ${type}`;
 };
 
-const closePanel = () => document.getElementById(panelId)?.remove();
+const closePanel = () => {
+    document.getElementById(panelId)?.remove();
+    restoreGameKeyboard();
+};
 
 const startTeacherAcademy = () => {
     document.querySelectorAll(`#${panelId}, .teacher-panel-overlay`).forEach(element => {
         element.innerHTML = '';
         element.remove();
     });
+    restoreGameKeyboard();
     const gameOverlay = document.getElementById('ui-overlay');
     if (gameOverlay) {
         gameOverlay.innerHTML = '';
@@ -290,6 +313,7 @@ const renderAuth = () => {
 };
 
 export const openTeacherPanel = () => {
+    suspendGameKeyboard();
     document.getElementById(panelId)?.remove();
     const root = document.createElement('div');
     root.id = panelId;
