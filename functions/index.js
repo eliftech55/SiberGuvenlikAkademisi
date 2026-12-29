@@ -102,6 +102,25 @@ exports.resetStudentPassword = onCall(async (request) => {
     return { success: true };
 });
 
+exports.deleteStudent = onCall(async (request) => {
+    const teacherUid = await requireTeacher(request);
+    const codename = String(request.data?.codename || '').trim().toLowerCase();
+    if (!codename) throw new HttpsError('invalid-argument', 'Öğrenci kod adı gerekli.');
+    const ref = db.doc(`profiles/${codename}`);
+    const snap = await ref.get();
+    if (!snap.exists || snap.data().role !== 'student') throw new HttpsError('not-found', 'Öğrenci bulunamadı.');
+    const profile = snap.data();
+    const teacherIds = profile.teacherIds || [];
+    if (!teacherIds.includes(teacherUid)) throw new HttpsError('permission-denied', 'Bu öğrenci sınıfınıza bağlı değil.');
+    const remainingTeacherIds = teacherIds.filter(id => id !== teacherUid);
+    if (remainingTeacherIds.length > 0) await ref.update({ teacherIds: remainingTeacherIds });
+    else {
+        await ref.delete();
+        if (profile.authUid) await auth.deleteUser(profile.authUid).catch(() => {});
+    }
+    return { success: true, deleted: remainingTeacherIds.length === 0 };
+});
+
 exports.migrateLegacyStudents = onCall(async (request) => {
     const teacherUid = await requireTeacher(request);
     const snap = await db.collection('profiles').get();

@@ -132,13 +132,13 @@ export class CharacterCreationScene extends Phaser.Scene {
             </div>
         `;
 
-        const charNameInput = document.getElementById('char-name');
-        if (charNameInput) {
-            const stopProp = (e) => e.stopPropagation();
-            charNameInput.addEventListener('keydown', stopProp);
-            charNameInput.addEventListener('keyup', stopProp);
-            charNameInput.addEventListener('keypress', stopProp);
-        }
+        this.input.keyboard?.clearCaptures?.();
+        ['char-name', 'student-password'].forEach((id) => {
+            const input = document.getElementById(id);
+            if (!input) return;
+            const stopGameKeyboard = (event) => event.stopImmediatePropagation();
+            ['keydown', 'keyup', 'keypress'].forEach((type) => input.addEventListener(type, stopGameKeyboard, true));
+        });
 
         const fishTypeInput = document.getElementById('char-type');
         if (fishTypeInput) {

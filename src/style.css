@@ -776,6 +776,7 @@ body {
 .teacher-students-section { grid-column: span 2; }
 .teacher-students-list { display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow-y: auto; }
 .teacher-student-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; background: rgba(0,242,255,.07); border-radius: 8px; }
+.teacher-student-card .teacher-student-button { flex: 1; }
 .teacher-student-button { width: 100%; border: 1px solid transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 .teacher-student-button:hover, .teacher-student-button:focus-visible { border-color: var(--cyber-blue); background: rgba(0,242,255,.16); outline: none; }
 .teacher-student-card div { display: flex; flex-direction: column; gap: 3px; }

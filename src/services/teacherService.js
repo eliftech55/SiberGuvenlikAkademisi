@@ -107,6 +107,9 @@ export const addExistingStudentForTeacher = (codename) =>
 export const resetStudentPassword = (codename, password) =>
     callTeacherFunction('resetStudentPassword', { codename: codename.trim(), password });
 
+export const deleteStudentForTeacher = (codename) =>
+    callTeacherFunction('deleteStudent', { codename: codename.trim() });
+
 export const getTeacherStudents = async () => {
     const teacher = getLocalTeacher();
     if (!teacher?.uid) throw new Error('TEACHER_LOGIN_REQUIRED');

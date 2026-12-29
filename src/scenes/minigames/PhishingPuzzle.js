@@ -13,6 +13,10 @@ export class PhishingPuzzle extends MiniGameScene {
         this.showGuideMessage("Güvenli (HTTPS) bağlantısı olan balıkları yakala, şüpheli olanlardan kaç!");
 
         this.targetFishes = this.add.group();
+        this.level = 1;
+        this.safeCaught = 0;
+        this.levelCount = 5;
+        this.safePerLevel = 3;
         this.urls = [
             { text: 'https://e-devlet.gov.tr', isSafe: true },
             { text: 'https://meb.gov.tr', isSafe: true },
@@ -37,7 +41,7 @@ export class PhishingPuzzle extends MiniGameScene {
 
         // Spawn Target Fishes
         this.spawnTimer = this.time.addEvent({
-            delay: 1500,
+            delay: 1350,
             callback: () => this.spawnFish(),
             loop: true
         });
@@ -57,8 +61,14 @@ export class PhishingPuzzle extends MiniGameScene {
                 this.showGuideMessage("Leziz ve güvenli!");
                 target.destroy(); // Ensure it disappears
                 
-                if (this.score >= 1000) {
-                    this.handleWin('phishing_hunter');
+                if (this.safeCaught >= this.level * this.safePerLevel) {
+                    if (this.level >= this.levelCount) {
+                        this.handleWin('phishing_hunter');
+                        return;
+                    }
+                    this.level += 1;
+                    this.spawnTimer.delay = Math.max(650, 1350 - (this.level - 1) * 150);
+                    this.showGuideMessage(`Bölüm ${this.level}/${this.levelCount}! Rakip balıklar hızlandı.`);
                 }
             } else {
                 this.updateScore(-50);
@@ -111,7 +121,8 @@ export class PhishingPuzzle extends MiniGameScene {
         container.setData('sineTime', Phaser.Math.FloatBetween(0, 10)); // Randomized start phase
 
         this.physics.add.existing(container);
-        container.body.setVelocityX(Phaser.Math.Between(-80, -140)); // Slower speed for readability
+        const speed = 125 + (this.level - 1) * 28;
+        container.body.setVelocityX(-Phaser.Math.Between(speed - 20, speed + 20));
         container.body.setCircle(35, -35, -35); // Better hit box
 
         this.targetFishes.add(container);

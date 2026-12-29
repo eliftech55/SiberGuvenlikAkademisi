@@ -3,6 +3,7 @@ import {
     getAdminTeachers,
     getLocalTeacher,
     getTeacherStudents,
+    deleteStudentForTeacher,
     requestTeacherPasswordReset,
     resetStudentPassword,
     teacherLogin,
@@ -135,13 +136,30 @@ const loadStudents = async () => {
         const result = await getTeacherStudents();
         const students = result.data?.students || [];
         list.innerHTML = students.length ? students.map((student, index) => `
-            <button type="button" class="teacher-student-card teacher-student-button" data-student-index="${index}">
-                <div><strong>${student.codename}</strong><small>${student.completedGames?.length || 0} / 10 etkinlik tamamlandı</small></div>
+            <div class="teacher-student-card">
+            <button type="button" class="teacher-student-button" data-student-index="${index}">
+                <div><strong>${student.codename}</strong><small>${student.completedGames?.length || 0} / ${ACADEMY_GAMES.length} etkinlik tamamlandı</small></div>
                 <b>${student.xp || 0} XP</b>
             </button>
+            <button type="button" class="header-button logout" data-delete-student="${index}" title="Öğrenciyi sınıftan kaldır">SİL</button>
+            </div>
         `).join('') : '<p class="teacher-empty-state">Henüz sınıfınıza öğrenci eklenmedi.</p>';
         list.querySelectorAll('[data-student-index]').forEach(card => {
             card.onclick = () => showStudentDetails(students[Number(card.dataset.studentIndex)]);
+        });
+        list.querySelectorAll('[data-delete-student]').forEach(button => {
+            button.onclick = async (event) => {
+                event.stopPropagation();
+                const student = students[Number(button.dataset.deleteStudent)];
+                if (!student || !window.confirm(`${student.codename} öğrencisi sınıfınızdan kaldırılsın mı?`)) return;
+                try {
+                    await deleteStudentForTeacher(student.codename);
+                    showMessage(`${student.codename} sınıftan kaldırıldı.`, 'success');
+                    await loadStudents();
+                } catch (error) {
+                    showMessage(error.message || 'Öğrenci silinemedi.', 'error');
+                }
+            };
         });
     } catch (error) {
         list.innerHTML = '<p class="teacher-empty-state">Öğrenci listesi yüklenemedi. Firebase Functions dağıtımını kontrol edin.</p>';
@@ -168,7 +186,7 @@ const showStudentDetails = (student) => {
             <div class="student-detail-stats">
                 <div><small>Toplam XP</small><strong>${student.xp || 0}</strong></div>
                 <div><small>Seviye</small><strong>${student.level || 1}</strong></div>
-                <div><small>Tamamlanan</small><strong>${completed.length} / 10</strong></div>
+                <div><small>Tamamlanan</small><strong>${completed.length} / ${ACADEMY_GAMES.length}</strong></div>
             </div>
             <h3>Etkinlik ayrıntıları</h3>
             <div class="student-activity-list">${activityRows}</div>

@@ -48,6 +48,11 @@ class SpeechService {
         );
     }
 
+    getLanguageForText(text) {
+        if (/[çğıöşüÇĞİÖŞÜ]/.test(text)) return 'tr-TR';
+        return settingsService.getLang() === 'en' ? 'en-US' : 'tr-TR';
+    }
+
     cleanText(raw) {
         return String(raw || '')
             .replace(/<[^>]*>/g, ' ')
@@ -82,7 +87,7 @@ class SpeechService {
 
         this.stop();
 
-        const langCode = settingsService.getLang() === 'en' ? 'en-US' : 'tr-TR';
+        const langCode = this.getLanguageForText(text);
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = langCode;
         utterance.rate = 0.92;
