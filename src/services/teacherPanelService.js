@@ -14,25 +14,8 @@ import { ACADEMY_GAMES } from '../config/academyCatalog.js';
 import { enterTeacherTestMode, exitTeacherTestMode } from './authService.js';
 
 const panelId = 'teacher-panel-overlay';
-let suspendedKeyboardPlugins = [];
 
-const suspendGameKeyboard = () => {
-    suspendedKeyboardPlugins = [];
-    const scenes = window.phaserGame?.scene?.getScenes?.(true) || [];
-    scenes.forEach((scene) => {
-        const keyboard = scene.input?.keyboard;
-        if (!keyboard) return;
-        suspendedKeyboardPlugins.push({ keyboard, enabled: keyboard.enabled });
-        keyboard.enabled = false;
-    });
-};
-
-const restoreGameKeyboard = () => {
-    suspendedKeyboardPlugins.forEach(({ keyboard, enabled }) => {
-        keyboard.enabled = enabled;
-    });
-    suspendedKeyboardPlugins = [];
-};
+const getTeacherPanelUrl = () => new URL('./teacher-panel.html', window.location.href).href;
 
 const showMessage = (message, type = 'info') => {
     const el = document.getElementById('teacher-panel-message');
@@ -42,28 +25,12 @@ const showMessage = (message, type = 'info') => {
 };
 
 const closePanel = () => {
-    document.getElementById(panelId)?.remove();
-    restoreGameKeyboard();
+    window.location.assign(new URL('./index.html', window.location.href).href);
 };
 
 const startTeacherAcademy = () => {
-    document.querySelectorAll(`#${panelId}, .teacher-panel-overlay`).forEach(element => {
-        element.innerHTML = '';
-        element.remove();
-    });
-    restoreGameKeyboard();
-    const gameOverlay = document.getElementById('ui-overlay');
-    if (gameOverlay) {
-        gameOverlay.innerHTML = '';
-        gameOverlay.style.pointerEvents = 'none';
-    }
     enterTeacherTestMode();
-    if (window.phaserGame?.scene) {
-        window.phaserGame.scene.start('HubScene');
-    } else {
-        const activeScenes = window.phaserGame?.scene.getScenes(true) || [];
-        activeScenes[0]?.scene.start('HubScene');
-    }
+    window.location.assign(new URL('./index.html', window.location.href).href);
 };
 
 const renderTeacherPanel = async () => {
@@ -112,7 +79,9 @@ const renderTeacherPanel = async () => {
     `;
 
     document.getElementById('teacher-panel-close').onclick = closePanel;
-    document.getElementById('teacher-panel-guide').onclick = () => document.getElementById('btn-teacher-guide')?.click();
+    document.getElementById('teacher-panel-guide').onclick = () => {
+        window.location.assign(new URL('./index.html?openTeacherGuide=1', window.location.href).href);
+    };
     document.getElementById('teacher-enter-academy').onclick = () => {
         startTeacherAcademy();
     };
@@ -312,14 +281,14 @@ const renderAuth = () => {
     };
 };
 
-export const openTeacherPanel = () => {
-    suspendGameKeyboard();
-    document.getElementById(panelId)?.remove();
-    const root = document.createElement('div');
-    root.id = panelId;
-    root.className = 'teacher-panel-overlay';
-    document.body.appendChild(root);
+export const initTeacherPanelPage = () => {
+    const root = document.getElementById(panelId);
+    if (!root) return;
     if (getLocalTeacher()) renderTeacherPanel();
     else renderAuth();
+};
+
+export const openTeacherPanel = () => {
+    window.location.assign(getTeacherPanelUrl());
 };
 
